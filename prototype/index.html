@@ -61,6 +61,10 @@ nav a.off{opacity:.4}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
 .panel b{font-size:18px;margin-right:8px}.panel p{margin:6px 0 10px;font-size:15px}
 .panel .card{margin:8px 0 0}
+.tabs{display:flex;gap:6px;margin:12px 0 0;background:#0b1222;border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs a{flex:1;text-align:center;padding:10px 0;border-radius:9px;color:var(--sub);text-decoration:none;font-size:15px;min-height:44px}
+.tabs a.on{background:#24477e;color:#fff;font-weight:700}
+.tabs a:focus-visible{outline:3px solid var(--acc)}
 .kind{font-size:12px;border-radius:6px;padding:1px 8px;color:#fff;background:#3d4f75;vertical-align:3px}
 @media(prefers-reduced-motion:no-preference){main{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 </style>
@@ -184,7 +188,7 @@ const MAPS={
    {id:'ethernet',label:'Ethernet',x:190,y:392,t:'el',desc:'ケーブルでフレームを運ぶ有線の規格。'},
    {id:'wlan',label:'無線LAN',x:315,y:392,t:'el',desc:'電波でフレームを運ぶ無線の規格（IEEE 802.11）。'}],
   edges:[
-   {f:'ipaddr',t:'mac',verb:'調べる',bridge:{id:'arp',label:'ARP',desc:'IPアドレスから、対応するMACアドレスを問い合わせて調べるプロトコル。'}},
+   {f:'ipaddr',t:'mac',verb:'調べる',bridge:{id:'arp',label:'ARP',desc:'IPアドレスから、MACアドレスを調べる。'}},
    {f:'mac',t:'frame',verb:'宛先として入る',vx:6,vy:-4},
    {f:'l2sw',t:'mac',verb:'見て転送',vx:8,vy:2},
    {f:'vlan',t:'l2sw',verb:'分ける',vx:8,vy:4},
@@ -218,7 +222,7 @@ const MAPS={
 };
 let sel=null;
 const tw=(t,fs)=>[...t].reduce((a,c)=>a+(c.charCodeAt(0)>255?fs:fs*.6),0);
-const KIND={core:'中心の概念',el:'要素',up:'上の層',dev:'機器',bridge:'橋渡し',attack:'攻撃'};
+const KIND={sim:'似た仕組み',core:'中心の概念',el:'要素',up:'上の層',dev:'機器',bridge:'橋渡し',attack:'攻撃'};
 const mapItems=M=>[...M.nodes,...M.edges.filter(e=>e.bridge).map(e=>({...e.bridge,t:'bridge'})),...M.attacks.map(a=>({...a,t:'attack',label:L(a.id),desc:N[a.id].def+'。'}))];
 const inMap=id=>{const p=placeOf(id);return MAPS[p]&&mapItems(MAPS[p]).some(i=>i.id===id)?p:null};
 const hrefFor=to=>to.startsWith('cmp:')?'compare-'+to.slice(4):inMap(to)?`place-${inMap(to)}-at-${to}`:'node-'+to;
@@ -239,15 +243,15 @@ function mapSvg(M){
   M.edges.forEach((e,i)=>{const a=B[e.f],b=B[e.t],h=HL.has(i),c=h?'#f5c84c':'#7f93bd',mk=h?'mh':'mn',cls=sel&&!h?'dim':'';let d,mx,my;
     if(e.curve){const s0=[a.x,a.y+a.h/2+3],e0=[b.x,b.y+b.h/2+3],c0=[(a.x+b.x)/2,Math.max(a.y,b.y)+a.h/2+e.curve];d=`M${s0}Q${c0} ${e0}`;mx=.25*s0[0]+.5*c0[0]+.25*e0[0];my=.25*s0[1]+.5*c0[1]+.25*e0[1]}
     else{const p0=clip(a,b.x,b.y),p1=clip(b,a.x,a.y);d=`M${p0}L${p1}`;mx=(p0[0]+p1[0])/2;my=(p0[1]+p1[1])/2}
-    s+=`<path class="${cls}" d="${d}" fill="none" stroke="${c}" stroke-width="${h?2.6:1.5}" marker-end="url(#${mk})" ${e.both?`marker-start="url(#${mk})"`:''}/>`;
+    s+=`<path class="${cls}" d="${d}" fill="none" stroke="${c}" stroke-width="${h?2.6:1.5}" ${e.dash?'stroke-dasharray="5 4"':''} marker-end="url(#${mk})" ${e.both?`marker-start="url(#${mk})"`:''}/>`;
     let vx=e.vx??8,vy=e.vy??4,an=e.a||'start';
     if(e.bridge){const g=e.bridge,bw=tw(g.label,12)+16,on=sel===g.id;if(e.vx==null)vx=bw/2+6;
       top+=`<g data-id="${g.id}" tabindex="0" role="button" aria-label="${g.label}" class="${dim(g.id)}"><rect x="${mx-bw/2}" y="${my-12}" width="${bw}" height="24" rx="5" fill="#0f7a7a" stroke="${on?'#f5c84c':'#5fd0c8'}" stroke-width="${on?3:1}"/><text x="${mx}" y="${my+4.5}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${g.label}</text></g>`}
     top+=`<text class="${cls}" x="${mx+vx}" y="${my+vy}" fill="${h?'#f5c84c':'#c3cfe8'}" font-size="12" text-anchor="${an}" pointer-events="none">${e.verb}</text>`});
   s+=top;
-  Object.values(B).forEach(n=>{const on=sel===n.id,st={core:['#7d2f70','#f5c84c'],el:['#1c2a48','#4a5f92'],up:['#141e34','#6b7fa8'],dev:['#12333a','#3aa6a0']}[n.t];
+  Object.values(B).forEach(n=>{const on=sel===n.id,st={core:['#7d2f70','#f5c84c'],el:['#1c2a48','#4a5f92'],up:['#141e34','#6b7fa8'],dev:['#12333a','#3aa6a0'],sim:['#101a30','#5d6f96']}[n.t];
     if(n.t==='core')st[0]=M.color;
-    s+=`<g data-id="${n.id}" tabindex="0" role="button" aria-label="${n.label}" class="${dim(n.id)}"><rect x="${n.x-n.w/2}" y="${n.y-n.h/2}" width="${n.w}" height="${n.h}" rx="${n.t==='dev'?5:n.h/2}" fill="${st[0]}" stroke="${on?'#f5c84c':st[1]}" stroke-width="${on?3:n.t==='core'?2:1.2}" ${n.t==='up'?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+n.fs*.36}" fill="${n.t==='up'?'#c9d5ee':'#fff'}" font-size="${n.fs}" font-weight="${n.t==='core'?700:500}" text-anchor="middle">${n.label}</text></g>`});
+    s+=`<g data-id="${n.id}" tabindex="0" role="button" aria-label="${n.label}" class="${dim(n.id)}"><rect x="${n.x-n.w/2}" y="${n.y-n.h/2}" width="${n.w}" height="${n.h}" rx="${n.t==='dev'?5:n.h/2}" fill="${st[0]}" stroke="${on?'#f5c84c':st[1]}" stroke-width="${on?3:n.t==='core'?2:1.2}" ${n.t==='up'||n.t==='sim'?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+n.fs*.36}" fill="${n.t==='up'||n.t==='sim'?'#c9d5ee':'#fff'}" font-size="${n.fs}" font-weight="${n.t==='core'?700:500}" text-anchor="middle">${n.label}</text></g>`});
   M.attacks.forEach(a=>{const on=sel===a.id;s+=`<g data-id="${a.id}" tabindex="0" role="button" aria-label="${L(a.id)}" class="${dim(a.id)}"><circle cx="${a.x}" cy="${a.y}" r="10" fill="#d94452" stroke="${on?'#f5c84c':'#ff9aa4'}" stroke-width="${on?3:1}"/><text x="${a.x}" y="${a.y+4.5}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">!</text><text x="${a.x+a.lx}" y="${a.y+a.ly}" fill="#ff8a95" font-size="11.5" text-anchor="${a.a}">${L(a.id)}</text></g>`});
   return s+'</svg>';
 }
@@ -255,6 +259,7 @@ function mapPanel(M){
   const it=sel&&mapItems(M).find(i=>i.id===sel);
   if(!it)return`<p class="note" style="text-align:center;margin:12px 0">要素をタップすると、その関係だけが光ります</p>`;
   const btn=[];
+  if(ELEMENTS[it.id])btn.push(card('el-'+it.id+'-rel','開く','関係・動き・狙われ方','','hl'));
   const dg=it.diagram||N[it.id]?.diagram;
   if(dg&&it.t!=='attack')btn.push(card('diagram-'+dg,DIAGRAMS[dg].title+'を見る','しくみを図解で','','hl'));
   if(it.t==='attack')btn.push(card('node-'+it.id,'③ Attack & Defense で見る','しくみと対策','','hl'));
@@ -275,13 +280,86 @@ function attackHome(){
      `<a class="card layer" style="background:${p.color}" href="#place-${id}"><span class="grow"><b>${p.name}</b><small>${p.hint}</small></span>${progress(id)}<span class="go">›</span></a>`).join('')
      +`<p class="foot" style="opacity:.6">試作では、①のTCPとつながる要素だけを入れています</p>`};
 }
+const mapHtml=M=>`<div class="map" id="mapbox">${mapSvg(M)}</div><div id="panel">${mapPanel(M)}</div>`;
+const mapBind=M=>{const go=id=>{sel=(id&&sel!==id)?id:null;$('mapbox').innerHTML=mapSvg(M);$('panel').innerHTML=mapPanel(M);bind()};
+  const bind=()=>$('mapbox').querySelectorAll('[data-id]').forEach(g=>{g.onclick=()=>go(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(g.dataset.id);$('mapbox').querySelector(`[data-id="${g.dataset.id}"]`)?.focus()}}});
+  bind()};
 function mapView(p){
-  const P=PLACES[p];
+  const P=PLACES[p];curEl=null;
   return{head:crumbs([[CATS.infra.name,'home'],['','']])+`<h1>${P.name}</h1><p class="lead">${P.hint}</p>`,
-   body:`<div class="map" id="mapbox">${mapSvg(MAPS[p])}</div><div id="panel">${mapPanel(MAPS[p])}</div>`,
-   after:()=>{const go=id=>{sel=(id&&sel!==id)?id:null;$('mapbox').innerHTML=mapSvg(MAPS[p]);$('panel').innerHTML=mapPanel(MAPS[p]);bind()};
-     const bind=()=>$('mapbox').querySelectorAll('[data-id]').forEach(g=>{g.onclick=()=>go(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(g.dataset.id);$('mapbox').querySelector(`[data-id="${g.dataset.id}"]`)?.focus()}}});
-     bind()}};
+   body:mapHtml(MAPS[p]),after:()=>mapBind(MAPS[p])};
+}
+
+/* ===== 要素を開いた先：「関係」「動き」「狙われ方」の3タブ ===== */
+// 動き・狙われ方は同じ配置。狙われ方は「動き」のCを攻撃者Xに替えただけにして、違いを見せる
+const ARP_HOSTS=x=>[
+  {id:'A',label:'A',sub:'送りたい人 / MAC AA',x:180,y:42},
+  {id:'B',label:'B',sub:'宛先 / MAC BB',x:76,y:186},
+  x?{id:'X',label:'X 攻撃者',sub:'MAC XX',x:284,y:186,bad:1}:{id:'C',label:'C',sub:'関係ない人 / MAC CC',x:284,y:186}];
+const ELEMENTS={
+ arp:{layer:'link',title:'ARP',lead:'IPアドレスから、MACアドレスを調べる',
+  rel:{color:'#0f7a7a',H:470,zone:66,upper:'インターネット層（上の層）',
+   nodes:[
+    {id:'r-ip',label:'IPアドレス',x:180,y:38,t:'up',desc:'送りたい相手のIPアドレス。これは分かっているが、MACアドレスが分からない。'},
+    {id:'r-arp',label:'ARP',x:180,y:150,t:'core',desc:'IPアドレスから、MACアドレスを調べる。'},
+    {id:'r-dns',label:'DNS',x:52,y:150,t:'sim',desc:'名前からIPアドレスを調べる。ARPと同じ「調べる」仕組み（1つ上の層どうし）。'},
+    {id:'r-bc',label:'ブロードキャスト',x:72,y:220,t:'el',desc:'同じネットワークの全員に届く送り方。問い合わせはこれで送る。'},
+    {id:'r-uc',label:'ユニキャスト',x:290,y:220,t:'el',desc:'1台だけに届く送り方。答えは、本人がこれで返す。'},
+    {id:'r-mac',label:'MACアドレス',x:180,y:330,t:'el',desc:'答えとして返ってくる、相手のMACアドレス。'},
+    {id:'r-cache',label:'ARPキャッシュ',x:180,y:430,t:'el',desc:'調べた答えをしばらく覚えておく表。次からは聞かずに使う。'}],
+   edges:[
+    {f:'r-ip',t:'r-arp',verb:'持ち主は？',vx:8,vy:4},
+    {f:'r-dns',t:'r-arp',verb:'似た仕組み',vx:0,vy:-8,a:'middle',dash:true},
+    {f:'r-arp',t:'r-bc',verb:'全員に聞く',vx:-8,vy:-6,a:'end'},
+    {f:'r-arp',t:'r-uc',verb:'本人が答える',vx:8,vy:-6},
+    {f:'r-arp',t:'r-mac',verb:'答え',vx:8,vy:-14},
+    {f:'r-mac',t:'r-cache',verb:'覚える',vx:8,vy:4}],
+   attacks:[{id:'arpspoof',x:180,y:272,on:['r-arp','r-mac'],lx:16,ly:4,a:'start'}]},
+  flow:{hosts:ARP_HOSTS(0),cacheLabel:'Aの ARPキャッシュ：Bの IP →',steps:[
+    {arrows:[['A','B','Bの持ち主は？'],['A','C','（全員に届く）']],cache:'？',text:'Aが、全員に「このIPアドレスの持ち主は？」と聞く。'},
+    {arrows:[['B','A','私です（BB）']],ignore:['C'],cache:'？',text:'Bだけが答える。Cは自分ではないので無視する。'},
+    {arrows:[],cache:'BB',hot:'cache',text:'Aは答えを覚える。次からは聞かずにBへ送れる。'}]},
+  attack:{atk:'arpspoof',sheet:'ARPスプーフィング：偽の答えで、Bあての通信を横取りする',
+   hosts:ARP_HOSTS(1),cacheLabel:'Aの ARPキャッシュ：Bの IP →',steps:[
+    {arrows:[['A','B','Bの持ち主は？'],['A','X','（全員に届く）']],cache:'？',text:'Aが、全員に「このIPアドレスの持ち主は？」と聞く。ここまでは同じ。'},
+    {arrows:[['X','A','私です（嘘）XX','bad']],cache:'？',text:'XがBより先に、偽の答えを返す。'},
+    {arrows:[],cache:'XX',hot:'bad',text:'Aのキャッシュが「Bの宛先 → XのMAC」になる。'},
+    {arrows:[['A','X','Bあての通信','bad'],['A','B','本来の宛先','ghost']],cache:'XX',hot:'bad',text:'AがBに送るつもりの通信は、Xに届く。'}]}}
+};
+let curEl=null;
+function flowSvg(F,cur){
+  const W=360,H=330,B=Object.fromEntries(F.hosts.map(h=>[h.id,{...h,w:128,h:50}]));
+  const clip=(b,tx,ty)=>{const dx=tx-b.x,dy=ty-b.y,k=Math.min((b.w/2+4)/Math.abs(dx||1e-9),(b.h/2+4)/Math.abs(dy||1e-9));return[b.x+dx*k,b.y+dy*k]};
+  const C={now:'#f5c84c',bad:'#ff5d6c',past:'#4d5f88',ghost:'#6b7fa8'};
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="やりとりの再生"><defs>${Object.entries(C).map(([k,c])=>`<marker id="f${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')}</defs>`;
+  const st=F.steps[cur],arrows=[];
+  F.steps.forEach((x,i)=>{if(i<=cur)x.arrows.forEach(a=>arrows.push({a,now:i===cur}))});
+  arrows.forEach(({a,now})=>{const[f,t,label,kind]=a,b1=B[f],b2=B[t],p0=clip(b1,b2.x,b2.y),p1=clip(b2,b1.x,b1.y);
+    const k=!now?'past':kind==='bad'?'bad':kind==='ghost'?'ghost':'now',c=C[k],mx=(p0[0]+p1[0])/2,my=(p0[1]+p1[1])/2;
+    s+=`<line x1="${p0[0]}" y1="${p0[1]}" x2="${p1[0]}" y2="${p1[1]}" stroke="${c}" stroke-width="${now?2.6:1.4}" ${kind==='ghost'?'stroke-dasharray="5 4"':''} marker-end="url(#f${k})"/>`;
+    const L=mx<W/2;if(now)s+=`<text x="${mx+(L?-10:10)}" y="${my+4}" fill="${c}" font-size="12.5" font-weight="700" text-anchor="${L?'end':'start'}" paint-order="stroke" stroke="#101a30" stroke-width="4">${label}</text>`});
+  Object.values(B).forEach(h=>{const ig=st.ignore?.includes(h.id);
+    s+=`<g opacity="${ig?.35:1}"><rect x="${h.x-h.w/2}" y="${h.y-h.h/2}" width="${h.w}" height="${h.h}" rx="10" fill="${h.bad?'#4a1620':'#1c2a48'}" stroke="${h.bad?'#ff5d6c':'#4a5f92'}" stroke-width="1.5"/><text x="${h.x}" y="${h.y-3}" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">${h.label}</text><text x="${h.x}" y="${h.y+15}" fill="#9fb0d0" font-size="10.5" text-anchor="middle">${h.sub}</text></g>`;
+    if(ig)s+=`<text x="${h.x}" y="${h.y+h.h/2+16}" fill="#9fb0d0" font-size="11.5" text-anchor="middle">無視</text>`});
+  const hot=st.hot,cc=hot==='bad'?'#ff5d6c':hot==='cache'?'#f5c84c':'#4a5f92';
+  s+=`<rect x="16" y="258" width="${W-32}" height="48" rx="10" fill="${hot==='bad'?'#4a1620':hot?'#4a3c10':'#141e34'}" stroke="${cc}" stroke-width="${hot?2:1}"/><text x="30" y="287" fill="#c9d5ee" font-size="12.5">${F.cacheLabel}</text><text x="${W-30}" y="288" fill="${hot?cc:'#9fb0d0'}" font-size="16" font-weight="700" text-anchor="end">MAC ${st.cache}</text>`;
+  return s+'</svg>';
+}
+function elView(id,tab){
+  const E=ELEMENTS[id];curEl=id;
+  const tabs=[['rel','関係'],['flow','動き'],...(E.attack?[['attack','狙われ方']]:[])];
+  if(!tabs.some(t=>t[0]===tab))tab='rel';
+  const head=crumbs([[CATS.infra.name,'home'],[PLACES[E.layer].name,`place-${E.layer}-at-${id}`],['','']])+`<h1>${E.title}</h1><p class="lead">${E.lead}</p>`
+    +`<div class="tabs" role="tablist">${tabs.map(([k,t])=>`<a role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" href="#el-${id}-${k}">${t}</a>`).join('')}</div>`;
+  if(tab==='rel')return{head,body:mapHtml(E.rel),after:()=>mapBind(E.rel)};
+  const F=E[tab],max=F.steps.length-1;step=Math.min(Math.max(step,0),max);
+  const last=step===max&&tab==='attack';
+  return{head,keys:true,
+   body:`<div class="map">${flowSvg(F,step)}</div>
+    <div class="panel"><span class="note">ステップ ${step+1} / ${F.steps.length}</span><p style="margin-top:2px">${F.steps[step].text}</p>
+     ${last?`<p style="color:#ff8a95;font-weight:700;margin:10px 0 0">${F.sheet}</p>${card('node-'+F.atk,'③で対策を見る',L(F.atk),'','hl')}`:''}</div>
+    <div class="row"><button class="btn" id="prev" ${step===0?'disabled':''}>‹ 前へ</button><button class="btn pri" id="next" ${step===max?'disabled':''}>次へ ›</button></div>`,
+   after:()=>{$('prev').onclick=()=>{step--;render(true)};$('next').onclick=()=>{step++;render(true)}}};
 }
 function place(p){
   if(MAPS[p])return mapView(p);
@@ -307,6 +385,7 @@ function node(id){
    body:`<div class="box"><ol>${n.points.map(p=>`<li>${p}</li>`).join('')}</ol></div>`
      +(links?`<div class="sec">つながり</div>${links}`:'')
      +(d?card('diagram-'+n.diagram,d.title+'を見る','しくみを図解で','','hl'):'')
+     +Object.entries(ELEMENTS).filter(([,E])=>E.attack?.atk===id).map(([k,E])=>card(`el-${k}-attack`,'動きで見る',`${E.title}の「狙われ方」`,'','hl')).join('')
      +`<div class="row" style="margin-top:18px"><button class="btn ${done[id]?'ok':''}" id="doneBtn">${done[id]?'✓ 理解した':'理解したら押す'}</button></div>`,
    after:()=>{$('doneBtn').onclick=()=>{done[id]=!done[id];if(!done[id])delete done[id];save();render(true)}}};
 }
@@ -356,12 +435,13 @@ function route(){
   else if(kind==='node'&&N[arg]){v=node(arg);tab=catOf(arg)}
   else if(kind==='compare'){v=compare(arg);tab='infra'}
   else if(kind==='diagram'&&DIAGRAMS[arg]){v=diagram(arg);tab=catOf(DIAGRAMS[arg].node)}
+  else if(kind==='el'&&ELEMENTS[rest[0]]){v=elView(rest[0],rest[1]);tab='infra'}
   return{h,v:v||home(),tab};
 }
 let keysOn=false;
 function render(same){
   const h=location.hash.slice(1)||'home';
-  if(h!==lastRoute&&lastRoute&&h.startsWith('diagram-'))step=0;
+  if(h!==lastRoute&&lastRoute&&/^(diagram|el)-/.test(h))step=0;
   if(h!==lastRoute)sel=h.includes('-at-')?h.split('-at-')[1]:null;
   lastRoute=h;
   const r=route();
