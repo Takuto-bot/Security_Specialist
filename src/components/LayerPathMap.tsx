@@ -3,32 +3,35 @@
 // 要素を押すと、その要素と関係だけシアンで光り、ほかは暗くなる。光った線の上だけシアンの粒が流れ、荷物と灰色の粒は止める。
 import { memo, useMemo } from 'react';
 import Svg, { Circle, G, Line, Path, Rect, Text as SText } from 'react-native-svg';
-import { APP_MAP, ELEMENTS, OUTSIDE, type MapEdge, type MapNode } from '../data/application';
+import { ELEMENTS } from '../data/infra';
+import type { LayerData, LayerMap, MapNode, Outside } from '../data/types';
 import { arrowHead, polyline, SVG_BUTTON, useClock, type Pt } from '../lib/motion';
 import { HText } from './HText';
 import { C, SVG_FONT } from '../theme';
 
 const W = 350;
-const H = 560;
 const DIM = 0.22;
 const CYCLE = 6000;
 
-const edgeMembers = (e: MapEdge) => APP_MAP.ranges.find((r) => r.id === e.from)?.members ?? [e.from];
-export const litEdges = (sel: string | null) => (sel ? APP_MAP.edges.filter((e) => edgeMembers(e).includes(sel) || e.to === sel) : []);
+/** 矢印の端がまとまり（range）なら、その中の要素全部を指す */
+const members = (m: LayerMap, id: string) => m.ranges.find((r) => r.id === id)?.members ?? [id];
+const litEdges = (m: LayerMap, sel: string | null) => (sel ? m.edges.filter((e) => members(m, e.from).includes(sel) || members(m, e.to).includes(sel)) : []);
 
-function litNodeSet(sel: string | null) {
+function litNodeSet(m: LayerMap, sel: string | null) {
   const set = new Set<string>();
   if (!sel) return set;
   set.add(sel);
-  for (const e of litEdges(sel)) {
-    set.add(e.to);
-    if (e.to === sel) edgeMembers(e).forEach((m) => set.add(m));
+  for (const e of litEdges(m, sel)) {
+    const from = members(m, e.from);
+    const to = members(m, e.to);
+    // 押した側のまとまりの仲間は光らせず、相手の側だけ光らせる
+    (from.includes(sel) ? to : from).forEach((x) => set.add(x));
   }
   return set;
 }
 
-function Node({ id, n, state, onPress }: { id: string; n: MapNode; state: '' | 'lit' | 'dim'; onPress: (id: string) => void }) {
-  const label = ELEMENTS[id]?.label ?? OUTSIDE[id]?.label ?? id;
+function Node({ id, n, outside, state, onPress }: { id: string; n: MapNode; outside: Record<string, Outside>; state: '' | 'lit' | 'dim'; onPress: (id: string) => void }) {
+  const label = outside[id]?.label ?? ELEMENTS[id]?.label ?? id;
   const fs = n.fs ?? (n.key ? 16 : 14);
   const r = n.pill ? n.h / 2 : 12;
   const inner = n.pill && !n.out;
@@ -62,26 +65,28 @@ function Node({ id, n, state, onPress }: { id: string; n: MapNode; state: '' | '
   );
 }
 
-const roads = APP_MAP.roads.map((r) => {
-  const pl = polyline(r.pts);
-  return { ...r, pl, hits: r.via.map((id) => [id, pl.nearest([APP_MAP.nodes[id].x, APP_MAP.nodes[id].y])] as const) };
-});
+const roadsOf = (m: LayerMap) =>
+  m.roads.map((r) => {
+    const pl = polyline(r.pts);
+    return { ...r, pl, hits: r.via.map((id) => [id, pl.nearest([m.nodes[id].x, m.nodes[id].y])] as const) };
+  });
 
 /** 動く部分だけを毎フレーム描き直す */
-function Moving({ sel }: { sel: string | null }) {
+function Moving({ m, sel }: { m: LayerMap; sel: string | null }) {
   const t = useClock(true);
-  const flows = useMemo(() => (sel ? litEdges(sel) : APP_MAP.edges.filter((e) => e.side)).map((e) => ({ pl: polyline(e.p as Pt[]), lit: !!sel })), [sel]);
+  const roads = useMemo(() => roadsOf(m), [m]);
+  const flows = useMemo(() => (sel ? litEdges(m, sel) : m.edges.filter((e) => e.side)).map((e) => ({ pl: polyline(e.p as Pt[]), lit: !!sel })), [m, sel]);
   const els: React.ReactNode[] = [];
   if (!sel) {
     const cyc = Math.floor(t / CYCLE);
     const ph = (t % CYCLE) / CYCLE;
-    const road = roads[cyc % 2];
+    const road = roads[cyc % roads.length];
     const run = Math.min(ph / 0.82, 1);
     const dist = run * road.pl.L;
     for (const [id, d] of road.hits) {
       const k = Math.abs(dist - d);
       if (k < 40) {
-        const n = APP_MAP.nodes[id];
+        const n = m.nodes[id];
         const r = n.pill ? n.h / 2 + 3 : 15;
         els.push(<Rect key={'g' + id} x={n.x - n.w / 2 - 3} y={n.y - n.h / 2 - 3} width={n.w + 6} height={n.h + 6} rx={r} fill="none" stroke={C.acc} strokeWidth={2} strokeOpacity={1 - k / 40} />);
       }
@@ -107,39 +112,45 @@ function Moving({ sel }: { sel: string | null }) {
   return <G pointerEvents="none">{els}</G>;
 }
 
-export const LayerPathMap = memo(function LayerPathMap({ width, sel, still, onPress }: { width: number; sel: string | null; still: boolean; onPress: (id: string) => void }) {
-  const lit = litEdges(sel);
+export const LayerPathMap = memo(function LayerPathMap({ data, width, sel, still, onPress }: { data: LayerData; width: number; sel: string | null; still: boolean; onPress: (id: string) => void }) {
+  const m = data.map;
+  const H = m.h;
+  const bx = m.bandAlign === 'end' ? W - 14 : 14;
+  const lit = litEdges(m, sel);
   const litIds = new Set(lit.map((e) => e.id));
-  const nodes = litNodeSet(sel);
+  const nodes = litNodeSet(m, sel);
   const st = (id: string): '' | 'lit' | 'dim' => (!sel ? '' : nodes.has(id) ? 'lit' : 'dim');
   return (
-    <Svg fontFamily={SVG_FONT} width={width} height={(H * width) / W} viewBox={`0 0 ${W} ${H}`} accessibilityLabel="アプリケーション層の荷物の通り道。使う人の道具からHTTPかメール、ドメイン名、メッセージを通ってトランスポート層へ渡る">
+    <Svg fontFamily={SVG_FONT} width={width} height={(H * width) / W} viewBox={`0 0 ${W} ${H}`} accessibilityLabel={m.aria}>
       <Rect x={1} y={1} width={348} height={76} rx={14} fill={C.tabBar} stroke={C.line3} strokeDasharray="4 4" opacity={sel ? 0.5 : 1} />
-      <SText x={14} y={19} fill={C.sub} fontSize={11}>使う人の道具</SText>
-      <Rect x={1} y={492} width={348} height={66} rx={14} fill={C.tabBar} stroke={C.line3} strokeDasharray="4 4" opacity={sel ? 0.5 : 1} />
-      <SText x={14} y={510} fill={C.sub} fontSize={11}>↓ トランスポート層へ渡す</SText>
-      {APP_MAP.ranges.map((r) => (
-        <G key={r.id} opacity={sel && !r.members.some((m) => nodes.has(m)) ? DIM : 1}>
+      <SText x={bx} y={19} fill={C.sub} fontSize={11} textAnchor={m.bandAlign ?? 'start'}>{m.top}</SText>
+      <Rect x={1} y={H - 68} width={348} height={66} rx={14} fill={C.tabBar} stroke={C.line3} strokeDasharray="4 4" opacity={sel ? 0.5 : 1} />
+      <SText x={bx} y={H - 50} fill={C.sub} fontSize={11} textAnchor={m.bandAlign ?? 'start'}>{m.bottom}</SText>
+      {m.ranges.map((r) => (
+        <G key={r.id} opacity={sel && !r.members.some((x) => nodes.has(x)) ? DIM : 1}>
           <Rect x={r.x} y={r.y} width={r.w} height={r.h} rx={12} fill="none" stroke={C.line3} strokeDasharray="3 3" />
-          <SText x={r.x + 8} y={r.y + 15} fill={C.dim} fontSize={11}>{r.label}</SText>
+          <SText x={r.members.length ? r.x + 8 : r.x + r.w / 2} y={r.members.length ? r.y + 15 : r.y + r.h / 2 + 4} fill={C.dim} fontSize={11} textAnchor={r.members.length ? 'start' : 'middle'}>{r.label}</SText>
         </G>
       ))}
-      {APP_MAP.edges.map((e) => {
+      {m.edges.map((e) => {
         const on = litIds.has(e.id);
         const [[x1, y1], [x2, y2]] = e.p;
         return (
           <G key={e.id} opacity={sel && !on ? DIM : 1}>
-            <Line x1={x1} y1={y1} x2={x2} y2={y2} stroke={on ? C.acc : C.line3} strokeWidth={on ? 2.6 : 1.6} />
-            <Path d={arrowHead(x1, y1, x2, y2)} fill={on ? C.acc : C.faint} />
-            <HText x={e.lx} y={e.ly + 4} fill={on ? C.acc : C.sub} fontSize={12} fontWeight={on ? '700' : '400'} textAnchor={e.a} halo={C.bg} haloWidth={6}>{e.lab}</HText>
+            <Line x1={x1} y1={y1} x2={x2} y2={y2} stroke={on ? C.acc : C.line3} strokeWidth={on ? 2.6 : 1.6} strokeDasharray={e.dash ? '4 4' : undefined} />
+            {!e.noHead && <Path d={arrowHead(x1, y1, x2, y2)} fill={on ? C.acc : C.faint} />}
+            {!!e.lab && <HText x={e.lx} y={e.ly + 4} fill={on ? C.acc : C.sub} fontSize={12} fontWeight={on ? '700' : '400'} textAnchor={e.a} halo={C.bg} haloWidth={6}>{e.lab}</HText>}
             {e.cap && <SText x={e.lx} y={e.ly + 20} fill={C.dim} fontSize={11} textAnchor={e.a}>{e.cap}</SText>}
           </G>
         );
       })}
-      {Object.entries(APP_MAP.nodes).map(([id, n]) => (
-        <Node key={id} id={id} n={n} state={st(id)} onPress={onPress} />
+      {m.notes?.map((n, i) => (
+        <SText key={'n' + i} x={n.x} y={n.y} fill={C.dim} fontSize={11} textAnchor={n.a ?? 'start'} opacity={sel && !(n.near && nodes.has(n.near)) ? DIM : 1}>{n.t}</SText>
       ))}
-      {!still && <Moving sel={sel} />}
+      {Object.entries(m.nodes).map(([id, n]) => (
+        <Node key={id} id={id} n={n} outside={data.outside} state={st(id)} onPress={onPress} />
+      ))}
+      {!still && <Moving m={m} sel={sel} />}
     </Svg>
   );
 });

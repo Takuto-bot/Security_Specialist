@@ -32,7 +32,12 @@ export function MotionPlayer({ m, width, still, label }: { m: Motion; width: num
   const N = m.steps.length;
   const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(still);
-  useEffect(() => setPaused(still), [still]);
+  // 「動きを減らす」が切り替わったら、止める・動かすもそれに合わせる
+  const [prevStill, setPrevStill] = useState(still);
+  if (still !== prevStill) {
+    setPrevStill(still);
+    setPaused(still);
+  }
   useEffect(() => {
     if (paused) return;
     const id = setTimeout(() => setStep((s) => (s + 1) % N), STEP_MS);

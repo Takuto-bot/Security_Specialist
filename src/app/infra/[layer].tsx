@@ -6,8 +6,9 @@ import { LayerMark } from '../../components/LayerMark';
 import { LayerPathMap } from '../../components/LayerPathMap';
 import { Placeholder } from '../../components/Placeholder';
 import { Crumbs, Formal, KindTag, OutlineTag, PrimaryButton, Sheet, TopBar } from '../../components/ui';
-import { ELEMENTS, OUTSIDE, labelOf, secondTab } from '../../data/application';
+import { ELEMENTS, LAYER_DATA, labelOf, secondTab } from '../../data/infra';
 import { layerById } from '../../data/layers';
+import type { Outside } from '../../data/types';
 import { useFigureWidth } from '../../lib/layout';
 import { useReducedMotion } from '../../lib/motion';
 import { C, T } from '../../theme';
@@ -24,7 +25,8 @@ export default function LayerScreen() {
   const [sel, setSel] = useState<string | null>(null);
 
   if (!L) return <Placeholder crumbs={[{ label: 'Infra', onPress: back }, { label: '？' }]} title="見つからない" note="この層はない。" onBack={back} />;
-  if (!L.ready)
+  const data = LAYER_DATA[L.id];
+  if (!L.ready || !data)
     return (
       <Placeholder
         crumbs={[{ label: 'Infra', onPress: back }, { label: L.short }]}
@@ -44,20 +46,20 @@ export default function LayerScreen() {
           <Text style={s.h1}>{L.name}</Text>
           <Text style={[T.sub, { color: C.sub }]}>{L.role}</Text>
           <View style={s.row}>
-            <Text style={s.hint}>{sel ? `${labelOf(sel)}の関係だけ光っている` : '荷物の通り道。要素を押すと、その関係だけ光る'}</Text>
+            <Text style={s.hint}>{sel ? `${data.outside[sel]?.label ?? labelOf(sel)}の関係だけ光っている` : '荷物の通り道。要素を押すと、その関係だけ光る'}</Text>
             <LayerMark no={L.no} onPress={back} />
           </View>
-          <LayerPathMap width={w} sel={sel} still={still} onPress={setSel} />
+          <LayerPathMap data={data} width={w} sel={sel} still={still} onPress={setSel} />
         </View>
         {sel && <View style={{ height: 300 }} />}
       </ScrollView>
-      {sel && <ElementSheet id={sel} onClose={() => setSel(null)} />}
+      {sel && <ElementSheet id={sel} outside={data.outside} onClose={() => setSel(null)} />}
     </View>
   );
 }
 
-function ElementSheet({ id, onClose }: { id: string; onClose: () => void }) {
-  const o = OUTSIDE[id];
+function ElementSheet({ id, outside, onClose }: { id: string; outside: Record<string, Outside>; onClose: () => void }) {
+  const o = outside[id];
   if (o)
     return (
       <Sheet title={o.label} tag={<OutlineTag label={o.where} />} onClose={onClose}>

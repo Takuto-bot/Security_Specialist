@@ -3,7 +3,7 @@
 import { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SText } from 'react-native-svg';
-import { ELEMENTS } from '../data/application';
+import { ELEMENTS, ELEMENT_LAYER, LAYER_DATA } from '../data/infra';
 import type { Element, Link } from '../data/types';
 import { polyline, SVG_BUTTON, textW, useClock, type Pt } from '../lib/motion';
 import { HText } from './HText';
@@ -12,6 +12,15 @@ import { C, KIND, SVG_FONT } from '../theme';
 const W = 350;
 export const linkLabel = (l: Link) => ('label' in l && l.label) || ('to' in l && l.to ? ELEMENTS[l.to].label : '');
 const TYPE_NAME: Record<Link['type'], string> = { move: '移る', leaf: '一言', term: '用語', cmp: '比べる', crypto: '②へ', ext: '別の層' };
+
+/** 長い名前を2行にする。「・」→ 見えない区切り（\u200b）→ 層のマップでの改行、の順に探す */
+function breakLabel(l: Link, lab: string): string[] {
+  const at = (k: number, skip: number) => [lab.slice(0, k + (skip ? 0 : 1)), lab.slice(k + 1)].map((t) => t.replace(/\u200b/g, ''));
+  if (lab.includes('・')) return at(lab.indexOf('・'), 0);
+  if (lab.includes('\u200b')) return at(lab.indexOf('\u200b'), 1);
+  const ml = l.type === 'move' ? LAYER_DATA[ELEMENT_LAYER[l.to]]?.map.nodes[l.to]?.lines : undefined;
+  return ml ?? [lab];
+}
 
 type Placed = { l: Link; lab: string; lines: string[]; fs: number; two: boolean; w: number; h: number; x: number; y: number; below: boolean };
 
@@ -30,11 +39,8 @@ function layout(e: Element) {
     const lab = linkLabel(l);
     const small = l.type === 'leaf' || l.type === 'term';
     const fs = small ? 12 : 13;
-    let lines = [lab];
-    if (textW(lab, fs) > 112 && lab.includes('・')) {
-      const k = lab.indexOf('・') + 1;
-      lines = [lab.slice(0, k), lab.slice(k)];
-    }
+    let lines = [lab.replace(/\u200b/g, '')];
+    if (textW(lines[0], fs) > 112) lines = breakLabel(l, lab);
     const two = l.type === 'ext' || l.type === 'crypto';
     const cap = l.type === 'crypto' ? '②へ' : l.type === 'ext' ? l.go.layer : '';
     const w = Math.min(Math.max(textW(cap, 10), ...lines.map((t) => textW(t, fs))) + (l.type === 'move' ? 42 : 24), 150);
@@ -42,7 +48,7 @@ function layout(e: Element) {
     let x = cx + R.x * Math.cos(ang);
     const y = cy + R.y * Math.sin(ang);
     x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, x));
-    return { l, lab, lines, fs, two, w, h, x, y, below: Math.sin(ang) > 0.25 };
+    return { l, lab: lines.join(''), lines, fs, two, w, h, x, y, below: Math.sin(ang) > 0.25 };
   });
   // 中心や、ほかの箱と重なったら縦にずらす
   const hit = (a: { x: number; y: number; w: number; h: number }, b: typeof a, g: number) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 8 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + g;

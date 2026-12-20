@@ -1,5 +1,5 @@
 // 画面の共通部品（企画書 7.6）
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { C, KIND, MONO, T, type KindId } from '../theme';
 import type { Compare } from '../data/types';
@@ -101,8 +101,9 @@ export function SecondaryButton({ label, onPress, icon, style }: { label: string
 
 /** シート：下から出る。画面の移動はしない。上に持ち手と閉じるボタン */
 export function Sheet({ title, tag, onClose, children }: { title: string; tag?: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
-  const y = useRef(new Animated.Value(24)).current;
-  const o = useRef(new Animated.Value(0)).current;
+  // 描くたびに作り直さないよう、最初の1回だけ作る
+  const [y] = useState(() => new Animated.Value(24));
+  const [o] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const nd = Platform.OS !== 'web';
     Animated.parallel([

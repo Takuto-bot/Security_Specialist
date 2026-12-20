@@ -7,18 +7,21 @@ import { Placeholder } from '../../../components/Placeholder';
 import { RelationMap, linkLabel } from '../../../components/RelationMap';
 import { useToast } from '../../../components/Toast';
 import { CompareTable, Crumbs, Formal, Mono, OutlineTag, PrimaryButton, SecondaryButton, Sheet, TopBar } from '../../../components/ui';
-import { ELEMENTS, labelOf, secondTab } from '../../../data/application';
+import { ELEMENTS, ELEMENT_LAYER, labelOf, secondTab } from '../../../data/infra';
+import { layerById } from '../../../data/layers';
 import type { Element, Link, Structure } from '../../../data/types';
 import { useFigureWidth } from '../../../lib/layout';
 import { useReducedMotion } from '../../../lib/motion';
 import { C, KIND, MONO, T } from '../../../theme';
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/infra/application'));
 
 // 第4段：要素を開く。見出し（名前・正式名称・一言説明）の下に「関係・動き」の切り替え
 export default function ElementScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const e = ELEMENTS[id];
+  const L = e ? layerById(ELEMENT_LAYER[e.id]) : undefined;
+  const layerHref = `/infra/${L?.id ?? ''}` as const;
+  const back = () => (router.canGoBack() ? router.back() : router.replace(L ? layerHref : '/infra'));
   const inset = useSafeAreaInsets();
   const w = useFigureWidth();
   const still = useReducedMotion();
@@ -32,7 +35,8 @@ export default function ElementScreen() {
     setPick(null);
     router.push({ pathname: '/infra/element/[id]', params: { id: to, from: e.id } });
   };
-  const ext = (where: string) => toast(`${where}の画面はまだない`);
+  /** 別の層・別の分野へ。移り先の要素があれば中心を入れ替え、なければ一言だけ出す */
+  const ext = (where: string, to?: string) => (to && ELEMENTS[to] ? go(to) : toast(`${where}の画面はまだない`));
   const onPick = (i: number) => {
     const l = e.links[i];
     if (l.type === 'move') go(l.to);
@@ -47,7 +51,7 @@ export default function ElementScreen() {
           {from && ELEMENTS[from] && (
             <Pressable onPress={back} hitSlop={8} accessibilityRole="button"><Text style={s.backTo}>‹ {labelOf(from)}に戻る</Text></Pressable>
           )}
-          <Crumbs items={[{ label: 'Infra', onPress: () => router.dismissTo('/infra') }, { label: 'アプリ層', onPress: () => router.dismissTo('/infra/application') }, { label: e.label }]} />
+          <Crumbs items={[{ label: 'Infra', onPress: () => router.dismissTo('/infra') }, { label: L?.short ?? '？', onPress: () => router.dismissTo(layerHref) }, { label: e.label }]} />
           <Text style={[T.titleL, { color: C.ink }]}>{e.label}</Text>
           <Formal v={e.formal} />
           <Text style={[T.sub, { color: C.sub, marginTop: 2 }]}>{e.say}</Text>
@@ -117,7 +121,7 @@ function StructureView({ st }: { st: Structure }) {
   const p = fs[f];
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8, display: modes.length > 1 ? 'flex' : 'none' }}>
         {modes.map((m) => {
           const on = m === mode;
           return (
@@ -144,7 +148,7 @@ function StructureView({ st }: { st: Structure }) {
 }
 
 /** 中の要素を押したときのシート（末端・用語・比較・②へ・別の層） */
-function LinkSheet({ l, onClose, go, ext }: { l: Link; onClose: () => void; go: (id: string) => void; ext: (where: string) => void }) {
+function LinkSheet({ l, onClose, go, ext }: { l: Link; onClose: () => void; go: (id: string) => void; ext: (where: string, to?: string) => void }) {
   const title = linkLabel(l);
   switch (l.type) {
     case 'leaf':
@@ -175,7 +179,7 @@ function LinkSheet({ l, onClose, go, ext }: { l: Link; onClose: () => void; go: 
       return (
         <Sheet title={title} tag={<OutlineTag label="似た仕組みと比べる" />} onClose={onClose}>
           <CompareTable cmp={l.cmp} />
-          {l.to ? <SecondaryButton label={`${labelOf(l.to)}へ移る`} onPress={() => go(l.to!)} /> : l.go ? <SecondaryButton label={`${l.go.layer}の${l.go.label}へ移る`} onPress={() => ext(l.go!.layer)} /> : null}
+          {l.to ? <SecondaryButton label={`${labelOf(l.to)}へ移る`} onPress={() => go(l.to!)} /> : l.go ? <SecondaryButton label={`${l.go.layer}の${l.go.label}へ移る`} onPress={() => ext(l.go!.layer, l.go!.to)} /> : null}
         </Sheet>
       );
     case 'crypto':
@@ -189,7 +193,7 @@ function LinkSheet({ l, onClose, go, ext }: { l: Link; onClose: () => void; go: 
       return (
         <Sheet title={title} tag={<OutlineTag label={l.go.layer} />} onClose={onClose}>
           <Text style={[T.body, { color: C.ink }]}>{`${l.go.layer}の要素。移ると中心が入れ替わり、${l.go.layer}の${l.go.label}のマップになる。`}</Text>
-          <PrimaryButton label={`${l.go.label}へ移る`} sub={l.go.layer} onPress={() => ext(l.go.layer)} />
+          <PrimaryButton label={`${l.go.label}へ移る`} sub={l.go.layer} onPress={() => ext(l.go.layer, l.go.to)} />
         </Sheet>
       );
     default:
