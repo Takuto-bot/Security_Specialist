@@ -267,25 +267,32 @@ const MAPS={
    {f:'igmp',t:'ipaddr',verb:'グループ参加',vx:-6,vy:6,a:'end'},
    {f:'packet',t:'sec2',verb:'',dash:1,na:1}],
   attacks:[]},
- transport:{color:'#7d2f70',H:462,zone:66,upper:'アプリケーション層（上の層）',
+ transport:{color:'#7d2f70',H:580,zone:66,upper:'アプリケーション層（上の層）',low:66,lower:'インターネット層（下の層）',legend:1,
   nodes:[
-   {id:'http',label:'HTTP',x:80,y:38,t:'up',desc:'Webのデータをやりとりする。TCPを使う（HTTP/3はQUIC）。'},
-   {id:'dns',label:'DNS',x:280,y:38,t:'up',desc:'名前からIPアドレスを調べる。主にUDPを使う。'},
-   {id:'port',label:'ポート番号',x:180,y:150,t:'core',desc:'相手の機器の中で、どのアプリに届けるかを示す番号（例：HTTP 80、DNS 53）。'},
-   {id:'tcp',label:'TCP',x:80,y:262,t:'el',desc:'コネクション型で、確実に届けるプロトコル。'},
-   {id:'udp',label:'UDP',x:280,y:262,t:'el',desc:'確認をせず、すぐ送るコネクションレス型のプロトコル。'},
-   {id:'ack',label:'再送制御',x:250,y:326,t:'el',desc:'届いたかを確認応答（ACK）で知り、届かなかったデータを送り直す仕組み。'},
-   {id:'conn',label:'コネクション',x:80,y:412,t:'el',desc:'通信の前に、相手と準備をそろえた状態。TCPはこれを作ってから送る。'},
-   {id:'quic',label:'QUIC',x:320,y:420,t:'el',desc:'UDPの上で、TCPの信頼性とTLS 1.3の暗号化をまとめて提供するプロトコル。'}],
+   {id:'apps',label:'HTTP・DNS・メール',x:190,y:38,t:'up',desc:'アプリケーション層。どのアプリの通信かは、ポート番号で区別される。'},
+   {id:'norelay',label:'中継なし',sub:'端末どうしで直接',x:66,y:132,w:112,h:46,t:'none',c:'D',desc:'トランスポート層には中継する機器がない。送る端末と受け取る端末の間で直接やりとりする。'},
+   {id:'port',label:'ポート番号',x:200,y:132,t:'core',c:'A',desc:'端末の中で、どのアプリあての通信かを表す番号（0〜65535）。'},
+   {id:'segment',label:'セグメント',x:200,y:228,t:'el',c:'B',desc:'ポート番号などを付けて、データを包んだもの（TCPの場合）。'},
+   {id:'sec2',label:'②へ TLS',x:310,y:228,t:'out',small:1,desc:'TCPの上で通信を暗号化する仕組み。'},
+   {id:'quic',label:'QUIC',x:60,y:322,t:'el',c:'C',desc:'UDPの上で動き、TCPとTLSの役割をまとめて速くした方式。HTTP/3で使う。'},
+   {id:'udp',label:'UDP',x:168,y:322,t:'el',c:'C',desc:'確認や再送をせずに送る。仕組みを持たないぶん速い。'},
+   {id:'tcp',label:'TCP',x:290,y:322,t:'el',c:'C',desc:'接続してから送り、届いたかを確かめる。確実に届ける。'},
+   {id:'ebox',label:'確実に届ける仕組み',x:222,y:446,w:256,h:112,t:'box',c:'E',desc:'TCPが確実に届けるために行う4つの仕組み。'},
+   {id:'conn',label:'コネクション管理',x:162,y:432,t:'el',small:1,desc:'3ウェイハンドシェイクで接続し、FINで切断する。'},
+   {id:'ackre',label:'確認応答・再送',x:286,y:432,t:'el',small:1,desc:'届いたら確認応答を返す。返ってこなければ送り直す。'},
+   {id:'window',label:'ウィンドウ制御',x:162,y:472,t:'el',small:1,desc:'確認応答を待たずに、まとめて送る量を調整する。'},
+   {id:'cong',label:'輻輳制御',x:286,y:472,t:'el',small:1,desc:'ネットワークが混んでいると感じたら、送る量を減らす。'},
+   {id:'ippkt',label:'IPパケット',x:110,y:548,t:'up',desc:'インターネット層の入れ物。セグメントはIPパケットに包まれて運ばれる。'}],
+  notes:[{x:262,y:100,text:'（443・53・25…）'},{x:168,y:356,text:'仕組みを持たない＝速い'}],
   edges:[
-   {f:'http',t:'tcp',verb:'使う',vx:6,vy:4},
-   {f:'dns',t:'udp',verb:'使う',vx:6,vy:4},
-   {f:'port',t:'tcp',verb:'入る',vx:-6,vy:-2,a:'end'},
-   {f:'port',t:'udp',verb:'入る',vx:6,vy:-2},
-   {f:'tcp',t:'ack',verb:'行う',vx:0,vy:-8,a:'middle'},
-   {f:'quic',t:'ack',verb:'行う',vx:-8,vy:4,a:'end'},
-   {f:'quic',t:'udp',verb:'上で動く',vx:8,vy:4},
-   {f:'tcp',t:'conn',verb:'確立する',vx:6,vy:36,bridge:{id:'hs',label:'3ウェイハンドシェイク',diagram:'handshake',desc:'SYN → SYN/ACK → ACK の3回のやりとりで、コネクションを確立する手順。'}}],
+   {f:'apps',t:'port',verb:'番号で区別される',vx:8,vy:-6},
+   {f:'port',t:'segment',verb:'宛先として入る'},
+   {f:'segment',t:'ippkt',verb:'包まれる',via:[[20,228],[20,530]],vx:6,vy:4},
+   {f:'tcp',t:'segment',verb:'包む',vx:8,vy:-2},
+   {f:'udp',t:'segment',verb:'包む',vx:-8,vy:0,a:'end'},
+   {f:'quic',t:'udp',verb:'上で動く',vx:0,vy:-8,a:'middle'},
+   {f:'tcp',t:'ebox',verb:'確実に届ける',vx:8,vy:4},
+   {f:'tcp',t:'sec2',verb:'',dash:1,na:1}],
   attacks:[]}
 };
 let sel=null;
@@ -297,7 +304,7 @@ const hrefFor=to=>to.startsWith('cmp:')?'compare-'+to.slice(4):ELEMENTS[to]?`el-
 const badge=(c,x,y)=>c?`<rect x="${x}" y="${y}" width="15" height="15" rx="3" fill="${CLS[c][2]}" pointer-events="none"/><text x="${x+7.5}" y="${y+11.5}" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle" pointer-events="none">${c}</text>`:'';
 function mapSvg(M){
   const W=360,B={};
-  M.nodes.forEach(n=>{const fs=n.t==='core'?15:n.small?11:13;B[n.id]={...n,fs,w:tw(n.label,fs)+(n.t==='core'?32:n.small?16:22),h:n.t==='core'?44:n.small?26:32};const b=B[n.id];b.x=Math.min(Math.max(b.x,b.w/2+4),W-b.w/2-4)});
+  M.nodes.forEach(n=>{const fs=n.t==='core'?15:n.small?11:13;B[n.id]={...n,fs,w:n.w||tw(n.label,fs)+(n.t==='core'?32:n.small?16:22),h:n.h||(n.t==='core'?44:n.small?26:32)};const b=B[n.id];b.x=Math.min(Math.max(b.x,b.w/2+4),W-b.w/2-4)});
   // タップした要素と、直接つながるものだけを光らせる
   const R=new Set(),HL=new Set();
   if(sel){R.add(sel);M.edges.forEach((e,i)=>{if([e.f,e.t,e.bridge?.id].includes(sel)){HL.add(i);R.add(e.f);R.add(e.t);e.bridge&&R.add(e.bridge.id)}});
@@ -310,6 +317,11 @@ function mapSvg(M){
     <text x="10" y="16" fill="#8fa2c8" font-size="11" pointer-events="none">↑ ${M.upper}</text>`:'')
    +(M.low?`<rect x="0" y="${M.H-M.low}" width="${W}" height="${M.low}" rx="12" fill="#ffffff0a" pointer-events="none"/><line x1="8" x2="${W-8}" y1="${M.H-M.low}" y2="${M.H-M.low}" stroke="#3a4a6e" stroke-dasharray="5 5"/>
     <text x="10" y="${M.H-M.low+16}" fill="#8fa2c8" font-size="11" pointer-events="none">↓ ${M.lower}</text>`:'');
+  // 枠：中に要素を入れる点線の囲み（例：確実に届ける仕組み）。none：空欄の分類（例：中継なし）
+  M.nodes.filter(n=>n.t==='box'||n.t==='none').forEach(n0=>{const n=B[n0.id],on=sel===n.id;
+    s+=`<g data-id="${n.id}" tabindex="0" role="button" aria-label="${n.label}" class="${dim(n.id)}"><rect x="${n.x-n.w/2}" y="${n.y-n.h/2}" width="${n.w}" height="${n.h}" rx="10" fill="${n.t==='box'?'#ffffff08':'transparent'}" stroke="${on?'#f5c84c':'#8a7ad8'}" stroke-width="${on?2.5:1.2}" stroke-dasharray="5 4"/>`
+     +(n.t==='box'?`<text x="${n.x-n.w/2+10}" y="${n.y-n.h/2+16}" fill="#c3b8f0" font-size="11.5">${n.label}</text>`:`<text x="${n.x}" y="${n.y-1}" fill="#9fb0d0" font-size="12.5" text-anchor="middle">${n.label}</text><text x="${n.x}" y="${n.y+14}" fill="#6f80a6" font-size="10.5" text-anchor="middle">${n.sub||''}</text>`)
+     +badge(n.c,n.x+n.w/2-9,n.y-n.h/2-8)+'</g>'});
   let top='';const mids={};
   M.edges.forEach((e,i)=>{const a=B[e.f],b=B[e.t],h=HL.has(i),c=h?'#f5c84c':'#7f93bd',mk=h?'mh':'mn',cls=sel&&!h?'dim':'';let d,mx,my;
     if(e.curve){const s0=[a.x,a.y+a.h/2+3],e0=[b.x,b.y+b.h/2+3],c0=[(a.x+b.x)/2,Math.max(a.y,b.y)+a.h/2+e.curve];d=`M${s0}Q${c0} ${e0}`;mx=.25*s0[0]+.5*c0[0]+.25*e0[0];my=.25*s0[1]+.5*c0[1]+.25*e0[1]}
@@ -322,7 +334,8 @@ function mapSvg(M){
       top+=`<g data-id="${g.id}" tabindex="0" role="button" aria-label="${g.label}" class="${dim(g.id)}"><rect x="${mx-bw/2}" y="${my-12}" width="${bw}" height="24" rx="5" fill="#c46a14" stroke="${on?'#f5c84c':'#ffb066'}" stroke-width="${on?3:1}"/><text x="${mx}" y="${my+4.5}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${g.label}</text>${badge(g.c,mx-bw/2-6,my-19)}</g>`}
     if(e.verb)top+=`<text class="${cls}" x="${mx+vx}" y="${my+vy}" fill="${h?'#f5c84c':'#c3cfe8'}" font-size="12" text-anchor="${an}" pointer-events="none" paint-order="stroke" stroke="#101a30" stroke-width="4">${e.verb}</text>`});
   s+=top;
-  Object.values(B).forEach(n=>{const on=sel===n.id,st={core:[M.color,'#f5c84c'],el:['#1c2a48','#4a5f92'],up:['#141e34','#6b7fa8'],dev:['#12333a','#3aa6a0'],sim:['#101a30','#8fa2c8'],leaf:['#16233d','#5a6b8f'],term:['#2a2350','#8a7ad8'],out:['#0f1b33','#5d8fd6']}[n.t];
+  (M.notes||[]).forEach(t=>{s+=`<text x="${t.x}" y="${t.y}" fill="#8fa2c8" font-size="11" text-anchor="middle" pointer-events="none">${t.text}</text>`});
+  Object.values(B).filter(n=>n.t!=='box'&&n.t!=='none').forEach(n=>{const on=sel===n.id,st={core:[M.color,'#f5c84c'],el:['#1c2a48','#4a5f92'],up:['#141e34','#6b7fa8'],dev:['#12333a','#3aa6a0'],sim:['#101a30','#8fa2c8'],leaf:['#16233d','#5a6b8f'],term:['#2a2350','#8a7ad8'],out:['#0f1b33','#5d8fd6']}[n.t];
     const dash=['up','sim','out'].includes(n.t),sq=['dev','leaf','out'].includes(n.t);
     s+=`<g data-id="${n.id}" tabindex="0" role="button" aria-label="${n.label}" class="${dim(n.id)}"><rect x="${n.x-n.w/2}" y="${n.y-n.h/2}" width="${n.w}" height="${n.h}" rx="${sq?5:n.h/2}" fill="${st[0]}" stroke="${on?'#f5c84c':st[1]}" stroke-width="${on?3:n.t==='core'?2:1.2}" ${dash?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+n.fs*.36}" fill="${dash?'#c9d5ee':'#fff'}" font-size="${n.fs}" font-weight="${n.t==='core'?700:500}" text-anchor="middle">${n.label}</text>${badge(n.c,n.x-n.w/2-6,n.y-n.h/2-8)}</g>`});
   M.attacks.forEach(a=>{const on=sel===a.id;let x=a.x,y=a.y;
@@ -547,7 +560,7 @@ const ELEMENTS={
    ['主な使い道','LANとWAN（インターネット）の境界','LANの中（VLAN間）'],['転送','ソフトウェア中心','ハードウェアで高速'],['ポートの数','少ない','多い'],['NAT・VPN','得意','苦手なことが多い']]}},
  nat:{layer:'internet',c:'E',title:'NAT・NAPT',lead:'境界で、送信元のIPアドレスを付け替える',
   rel:[
-   {id:'port',label:'ポート番号',k:'move',up:1,layer:'transport',v:'NAPTは番号も',desc:'アプリを区別する番号。トランスポート層の要素。'},
+   {id:'port',label:'ポート番号',k:'move',to:'port',up:1,layer:'transport',v:'NAPTは番号も',desc:'アプリを区別する番号。トランスポート層の要素。'},
    {id:'ipaddr',label:'IPアドレス',k:'move',to:'ipaddr',v:'付け替える'},
    {id:'pg',label:'プライベートとグローバル',k:'term',v:'中と外',desc:'プライベートは組織の中だけ、グローバルはインターネットで重ならないアドレス。',fig:mini(['','使える所'],[['プライベート','組織の中だけ'],['グローバル','インターネット']]),used:[['IPアドレス','el-ipaddr-rel']]},
    {id:'natnapt',label:'NATとNAPT',k:'cmp',v:'違い',desc:'付け替えるものが違う。',heads:['NAT','NAPT'],rows:[['付け替える','IPアドレスだけ','IPアドレスとポート番号'],['同時に出られる','グローバル1つにつき1台','グローバル1つで多数']]}],
@@ -578,7 +591,97 @@ const ELEMENTS={
   mech:{type:'flow',hosts:[{id:'R',label:'ルータ',sub:'映像を配る',x:180,y:42},{id:'A',label:'A',sub:'見たい',x:76,y:186},{id:'B',label:'B',sub:'見ない',x:284,y:186}],
    status:'グループの参加者：',steps:[
     {arrows:[['A','R','参加します（IGMP）']],val:'A',text:'Aが、グループに参加することをルータに知らせる。'},
-    {arrows:[['R','A','映像']],ignore:['B'],val:'A',hot:'ok',text:'ルータは、参加したAにだけ届ける。Bには送らない。'}]}}
+    {arrows:[['R','A','映像']],ignore:['B'],val:'A',hot:'ok',text:'ルータは、参加したAにだけ届ける。Bには送らない。'}]}},
+ port:{layer:'transport',c:'A',title:'ポート番号',lead:'端末の中で、どのアプリあてかを表す番号',
+  rel:[
+   {id:'http',label:'HTTPなど',k:'move',up:1,layer:'app',to:'http',v:'番号で区別',in:1,desc:'アプリケーション層のサービス。決まったポート番号を使う。'},
+   {id:'wk',label:'ウェルノウンポート',k:'leaf',v:'決まった番号',desc:'よく使うサービスに決まっている0〜1023の番号。',fig:mini(['番号','サービス'],[['80','HTTP'],['443','HTTPS'],['53','DNS'],['25','SMTP']])},
+   {id:'sub',label:'サブミッションポート',k:'leaf',v:'メール送信',desc:'メールソフトからサーバへ送るときに使う587番。認証（SMTP-AUTH）と組み合わせる。',fig:`<p class="fig">メールソフト → 587番 → メールサーバ</p>`},
+   {id:'sock',label:'ソケット',k:'term',v:'IP＋ポート',desc:'IPアドレスとポート番号の組。通信の端点を表す。',fig:`<p class="fig"><code>192.168.1.10:443</code></p>`,used:[['NAPT（IPとポートの組で覚える）','el-nat-rel']]},
+   {id:'nat',label:'NAPT',k:'move',to:'nat',down:1,v:'番号を付け替える',in:1},
+   {id:'ipaddr',label:'IPアドレス',k:'cmp',to:'ipaddr',v:'層ごとの住所',desc:'インターネット層の宛先。どの機器かを表す。',heads:['ポート番号','IPアドレス'],rows:[['層','トランスポート層','インターネット層'],['表すもの','どのアプリ','どの機器'],['長さ','16ビット','32ビット（IPv4）']]}],
+  mech:{type:'struct',caption:'番号の範囲：ウェルノウン 0〜1023／登録済み 1024〜49151／動的 49152〜65535',fields:[
+   ['送信元ポート','16ビット','送った側のアプリの番号。クライアントは動的な番号を使うことが多い。',1],
+   ['宛先ポート','16ビット','受け取る側のアプリの番号。サーバはウェルノウンポートで待つ。',1]]}},
+ segment:{layer:'transport',c:'B',title:'セグメント',lead:'ポート番号などを付けて、データを包んだもの',
+  rel:[
+   {id:'port',label:'ポート番号',k:'move',to:'port',v:'宛先として入る',in:1},
+   {id:'flag',label:'フラグ',k:'leaf',v:'合図',desc:'接続の合図などを表すビット。',fig:mini(['フラグ','意味'],[['SYN','接続したい'],['ACK','受け取った'],['FIN','終わりたい']])},
+   {id:'dgram',label:'UDPデータグラム',k:'cmp',to:'udp',v:'UDPの入れ物',desc:'UDPの入れ物。番号や確認の欄がなく、小さい。',heads:['セグメント（TCP）','データグラム（UDP）'],rows:[['シーケンス番号','ある','ない'],['確認応答番号','ある','ない'],['ヘッダの大きさ','20バイト〜','8バイト']]},
+   {id:'pkt',label:'IPパケット',k:'cmp',to:'packet',down:1,v:'包まれる',desc:'インターネット層での呼び名。',heads:['セグメント','IPパケット','フレーム'],rows:[['層','トランスポート層','インターネット層'],['宛先','ポート番号','IPアドレス']]}],
+  mech:{type:'struct',caption:'TCPのセグメント。番号とフラグで、確実に届ける仕組みを動かす',fields:[
+   ['ポート','送信元・宛先','どのアプリからどのアプリへ。',1],['シーケンス番号','4バイト','このデータが何バイト目からか。',1.1],['確認応答番号','4バイト','次に受け取りたいのは何バイト目か。',1.1],
+   ['フラグ','SYN・ACK・FIN','接続・確認・切断の合図。',.9],['ウィンドウ','2バイト','まとめて受け取れる量。',.9]]}},
+ tcp:{layer:'transport',c:'C',title:'TCP',lead:'接続してから送り、届いたかを確かめる',
+  rel:[
+   {id:'conn',label:'コネクション管理',k:'move',to:'conn',v:'接続・切断'},
+   {id:'ackre',label:'確認応答・再送',k:'move',to:'ackre',v:'確かめる'},
+   {id:'window',label:'ウィンドウ制御',k:'move',to:'window',v:'まとめて送る'},
+   {id:'cong',label:'輻輳制御',k:'move',to:'cong',v:'混雑で減らす'},
+   {id:'udp',label:'UDP',k:'cmp',to:'udp',v:'違い',desc:'確認や再送をしない届け方。',heads:['TCP','UDP'],rows:[['接続','する','しない'],['確認・再送','する','しない'],['速さ','ふつう','速い']]},
+   {id:'tls',label:'②へ TLS',k:'out',v:'上で暗号化',desc:'TCPの上で通信を暗号化する。'}],
+  mech:{type:'flow',hosts:[{id:'C',label:'クライアント',sub:'',x:66,y:40,w:112},{id:'S',label:'サーバ',sub:'443番',x:294,y:40,w:112}],
+   status:'状態：',steps:[
+    {arrows:[['C','S','SYN','','t',-4]],val:'接続中',text:'接続：3ウェイハンドシェイクで接続を作る（コネクション管理）。'},
+    {arrows:[['C','S','データ 1〜1000','','t',-4],['S','C','ACK 1001','','b',8]],val:'送受信',hot:'ok',text:'送受信：届いたら確認応答が返る。来なければ再送する。'},
+    {arrows:[['C','S','FIN','','t',-4],['S','C','ACK・FIN','','b',8]],val:'切断',text:'切断：FINで終わりを伝え合う。'}]}},
+ udp:{layer:'transport',c:'C',title:'UDP',lead:'確認や再送をせずに送る。そのぶん速い',
+  rel:[
+   {id:'use',label:'用途',k:'leaf',v:'向くもの',desc:'少し欠けても速さが大事な通信。',fig:mini(['用途','理由'],[['DNS','1往復で済む'],['動画配信','遅れるより欠けるほうがよい'],['音声通話','リアルタイム']])},
+   {id:'tcp',label:'TCP',k:'cmp',to:'tcp',v:'違い',desc:'確実に届ける届け方。',heads:['UDP','TCP'],rows:[['接続','しない','する'],['確認・再送','しない','する']]},
+   {id:'quic',label:'QUIC',k:'move',to:'quic',v:'上で動く',in:1}],
+  mech:{type:'compare',caption:'UDPは「確実に届ける仕組み」を持たない。だから速い',heads:['','TCP','UDP'],rows:[
+   ['接続','してから送る','いきなり送る'],['確認応答','ある','ない'],['順序','そろえる','そろえない'],['速さ','ふつう','速い'],['用途','Web・メール','DNS・動画・音声']]}},
+ quic:{layer:'transport',c:'C',title:'QUIC',lead:'UDPの上で、TCPとTLSの役割をまとめて速くした方式',
+  rel:[
+   {id:'h3',label:'HTTP/3',k:'move',up:1,layer:'app',to:'http',v:'使う',in:1,desc:'QUICの上で動くHTTP。アプリケーション層の要素。'},
+   {id:'udp',label:'UDP',k:'move',to:'udp',v:'上で動く'},
+   {id:'tls13',label:'②へ TLS 1.3',k:'out',v:'組み込み',desc:'QUICは最初からTLS 1.3で暗号化する。'}],
+  mech:{type:'compare',caption:'接続を始めるまでの往復回数が減るので、最初の表示が速い',heads:['','TCP＋TLS','QUIC'],rows:[
+   ['土台','TCP','UDP'],['暗号化','TLSを上に重ねる','最初から組み込み（TLS 1.3）'],['接続までの往復','2〜3回','1回（再接続は0回）'],['使うHTTP','HTTP/1.1・HTTP/2','HTTP/3']]}},
+ conn:{layer:'transport',c:'E',title:'コネクション管理',lead:'3ウェイハンドシェイクで接続し、FINで切断する',
+  rel:[
+   {id:'tcp',label:'TCP',k:'move',to:'tcp',v:'の仕組み',in:1},
+   {id:'syn',label:'SYN・ACK・FIN',k:'leaf',v:'合図',desc:'SYN＝接続したい、ACK＝受け取った、FIN＝終わりたい。',fig:mini(['フラグ','意味'],[['SYN','接続したい'],['ACK','受け取った'],['FIN','終わりたい']])},
+   {id:'cl',label:'コネクション型とコネクションレス型',k:'term',v:'種類',desc:'先に接続を作ってから送るのがコネクション型（TCP）、いきなり送るのがコネクションレス型（UDP）。',fig:`<p class="fig">TCP＝コネクション型 ／ UDP＝コネクションレス型</p>`,used:[['UDP','el-udp-rel']]}],
+  mech:{type:'flow',hosts:[{id:'C',label:'クライアント',sub:'',x:66,y:40,w:112},{id:'S',label:'サーバ',sub:'',x:294,y:40,w:112}],
+   status:'接続：',steps:[
+    {arrows:[['C','S','SYN','','t',-6]],val:'待ち',text:'クライアントが「接続したい」（SYN）を送る。'},
+    {arrows:[['S','C','SYN＋ACK','','b',8]],val:'待ち',text:'サーバが「受け取った、こちらも接続したい」（SYN＋ACK）を返す。'},
+    {arrows:[['C','S','ACK','','t',-6]],val:'確立',hot:'ok',text:'クライアントがACKを返し、接続ができる。ここまでで3回。'},
+    {arrows:[['C','S','FIN','','t',-6],['S','C','ACK・FIN','','b',8]],val:'切断',text:'終わるときは、お互いにFINを送ってACKを返す。'}]}},
+ ackre:{layer:'transport',c:'E',title:'確認応答・再送',lead:'届いたら確認応答を返す。来なければ送り直す',
+  rel:[
+   {id:'tcp',label:'TCP',k:'move',to:'tcp',v:'の仕組み',in:1},
+   {id:'seq',label:'シーケンス番号・確認応答番号',k:'leaf',v:'番号で確かめる',desc:'シーケンス番号は何バイト目からか、確認応答番号は次にほしい番号。',fig:`<p class="fig">送る：1〜1000 → 返す：ACK 1001</p>`},
+   {id:'to',label:'タイムアウト',k:'term',v:'待つ時間',desc:'決めた時間内に返事が来なければ、失敗とみなすこと。',fig:`<p class="fig">送る → 待つ … 時間切れ → 再送</p>`,used:[['DNSの問い合わせ','']]}],
+  mech:{type:'flow',hosts:[{id:'A',label:'送る側',sub:'',x:66,y:40,w:112},{id:'B',label:'受け取る側',sub:'',x:294,y:40,w:112}],
+   status:'届いた分：',steps:[
+    {arrows:[['A','B','1〜1000','','t',-6]],val:'0',text:'送る側がデータを送る。'},
+    {arrows:[['B','A','ACK 1001','','b',8]],val:'1000',hot:'ok',text:'受け取る側が「次は1001から」と確認応答を返す。'},
+    {arrows:[['A','B','1001〜2000（消えた）','ghost','t',-6]],val:'1000',text:'次のデータが途中で消える。確認応答が来ない。'},
+    {arrows:[['A','B','1001〜2000（再送）','','t',-6]],val:'2000',hot:'ok',text:'時間切れ（タイムアウト）で送り直し、届く。'}]}},
+ window:{layer:'transport',c:'E',title:'ウィンドウ制御',lead:'確認応答を待たずに、まとめて送る量を調整する',
+  rel:[
+   {id:'tcp',label:'TCP',k:'move',to:'tcp',v:'の仕組み',in:1},
+   {id:'ws',label:'ウィンドウサイズ',k:'leaf',v:'送れる量',desc:'確認応答を待たずに送ってよい量。受け取る側が知らせる。',fig:`<p class="fig">ウィンドウ 3000 → 1000×3 を続けて送れる</p>`},
+   {id:'flow',label:'フロー制御',k:'term',v:'あふれさせない',desc:'受け取る側の余裕に合わせて、送る量をおさえること。',fig:`<p class="fig">受け取る側「余裕 1000」→ 送る量を減らす</p>`,used:[['輻輳制御（相手はネットワーク）','el-cong-rel']]}],
+  mech:{type:'flow',hosts:[{id:'A',label:'送る側',sub:'',x:66,y:40,w:112},{id:'B',label:'受け取る側',sub:'ウィンドウ 3000',x:294,y:40,w:112}],
+   status:'確認を待たずに送った量：',steps:[
+    {arrows:[['A','B','1〜1000','','t',-10]],val:'1000',text:'1つずつ確認を待つと遅い。ウィンドウの分は続けて送ってよい。'},
+    {arrows:[['A','B','〜2000','','t',-10],['A','B','〜3000','','b',10]],val:'3000',hot:'ok',text:'ウィンドウの3000まで、確認応答を待たずに送る。'},
+    {arrows:[['B','A','ウィンドウ 1000','','b',10]],subs:{B:'ウィンドウ 1000'},val:'0',text:'受け取る側の余裕が減ると、ウィンドウを小さくして知らせる（フロー制御）。'}]}},
+ cong:{layer:'transport',c:'E',title:'輻輳制御',lead:'ネットワークの混雑を感じたら、送る量を減らす',
+  rel:[
+   {id:'tcp',label:'TCP',k:'move',to:'tcp',v:'の仕組み',in:1},
+   {id:'ss',label:'スロースタート',k:'leaf',v:'少しずつ増やす',desc:'最初は少なく送り、確認応答が返るたびに送る量を倍々に増やす。',fig:`<p class="fig">1 → 2 → 4 → 8 …</p>`},
+   {id:'window',label:'ウィンドウ制御',k:'cmp',to:'window',v:'似た仕組み',desc:'送る量を調整する仕組み。',heads:['輻輳制御','ウィンドウ制御'],rows:[['気にする相手','ネットワークの混雑','受け取る側の余裕'],['決める人','送る側が推測','受け取る側が知らせる']]}],
+  mech:{type:'flow',hosts:[{id:'A',label:'送る側',sub:'',x:66,y:40,w:112},{id:'N',label:'ネットワーク',sub:'',x:294,y:40,w:112}],
+   status:'1回に送る量：',steps:[
+    {arrows:[['A','N','少しだけ','','t',-6]],val:'1',text:'最初は少しだけ送る（スロースタート）。'},
+    {arrows:[['A','N','倍に増やす','','t',-6]],val:'2 → 4 → 8',hot:'ok',text:'確認応答が返るたびに、送る量を増やしていく。'},
+    {arrows:[['A','N','消えた','bad','t',-6]],val:'8',text:'パケットが消えた。混雑していると判断する。'},
+    {arrows:[['A','N','減らして送る','','t',-6]],val:'4',text:'送る量を減らして、混雑をひどくしないようにする。'}]}}
 };
 const NEARK={move:'el',leaf:'leaf',term:'term',cmp:'sim',out:'out'};
 // 要素を中心にした関係マップを、周りの要素の数から自動で配置する
