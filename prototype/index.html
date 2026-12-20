@@ -210,6 +210,7 @@ const COL={A:'#4c8dff',B:'#a46cff',C:'#25b49a',D:'#e0609e',E:'#d0ae2a',F:'#ef7d3
 const CLSN={
  link:{A:['宛先の特定','誰に届けるか'],B:['入れ物','何に包むか'],C:['伝送媒体・接続方式','何を通るか'],D:['中継','どの機器が渡すか'],E:['分割','どこまで届くか']},
  internet:{A:['宛先の特定','どの機器に届けるか'],B:['入れ物','何に包んで届けるか'],C:['経路の決定','どの道を通るか'],D:['中継','どの機器が渡すか'],E:['変換','境界でアドレスをどう付け替えるか'],F:['制御・通知','届かないとき・特別な届け方']},
+ app:{A:['宛先の特定','どのサーバに届けるか'],B:['入れ物','何に包んで届けるか'],C:['利用するサービス','人が使う通信'],D:['中継','どの機器が渡すか'],E:['通信を支えるサービス','裏で通信を成り立たせる'],F:['Webの仕組み','HTTPを補うもの']},
  transport:{A:['宛先の特定','どのアプリに届けるか'],B:['入れ物','何に包んで届けるか'],C:['届け方の種類','確実さと速さのどちらを取るか'],D:['中継','なし（端末どうしで直接）'],E:['確実に届ける仕組み','なくさず・順番どおりに']}};
 let curLayer='link';
 const CLS=new Proxy({},{get:(_,k)=>{const n=(CLSN[curLayer]||CLSN.link)[k];return n?[n[0],n[1],COL[k]]:[k,'',COL[k]||'#666']}});
@@ -266,6 +267,42 @@ const MAPS={
    {f:'ipv6',t:'ipaddr',verb:'128ビット版',dash:1,vx:14,vy:2},
    {f:'igmp',t:'ipaddr',verb:'グループ参加',vx:-6,vy:6,a:'end'},
    {f:'packet',t:'sec2',verb:'',dash:1,na:1}],
+  attacks:[]},
+ app:{color:'#8a5a12',H:600,zone:66,upper:'使う人の道具（層ではない）',low:66,lower:'トランスポート層（下の層）',legend:1,
+  nodes:[
+   {id:'browser',label:'ブラウザ',x:85,y:38,t:'up',desc:'Webを見る道具。HTTPを使う。'},
+   {id:'mailer',label:'メールソフト',x:275,y:38,t:'up',desc:'メールを読み書きする道具。SMTP・POP3・IMAP4を使う。'},
+   {id:'http',label:'HTTP',x:85,y:140,t:'el',c:'C',desc:'Webページなどをやりとりする仕組み。リクエストを送り、レスポンスが返る。'},
+   {id:'mail',label:'メール',x:275,y:140,t:'el',c:'C',desc:'SMTPで送り、POP3やIMAP4で受け取る。'},
+   {id:'domain',label:'ドメイン名',x:185,y:228,t:'core',c:'A',desc:'サーバを名前で表したもの（例：www.example.co.jp）。'},
+   {id:'fbox',label:'Webの仕組み',x:66,y:300,w:128,h:92,t:'box',c:'F',desc:'HTTPだけでは足りないところを補う仕組み。'},
+   {id:'cookie',label:'Cookie・セッション',x:66,y:320,t:'el',small:1,desc:'HTTPは前のやりとりを覚えないので、Cookieで同じ人だと分かるようにする。'},
+   {id:'api',label:'API',x:66,y:352,t:'el',small:1,desc:'プログラムどうしがHTTPでやりとりするための窓口（RESTなど）。'},
+   {id:'ebox',label:'通信を支える',x:306,y:300,w:104,h:120,t:'box',c:'E',desc:'人が直接使うのではなく、裏で通信を成り立たせるサービス。'},
+   {id:'dns',label:'DNS',x:306,y:280,t:'el',desc:'ドメイン名をIPアドレスに変換する。'},
+   {id:'ntp',label:'NTP',x:306,y:312,t:'el',small:1,desc:'機器の時刻を時刻サーバに合わせる。'},
+   {id:'dhcp',label:'DHCP',x:306,y:344,t:'el',desc:'機器にIPアドレスなどの設定を自動で配る。'},
+   {id:'dbox',label:'中継',x:66,y:426,w:128,h:84,t:'box',c:'D',desc:'クライアントとサーバの間で、メッセージを受け渡す機器。'},
+   {id:'proxy',label:'プロキシ',x:66,y:444,t:'dev',desc:'代わりにサーバへ取りに行く中継サーバ。'},
+   {id:'lb',label:'ロードバランサー',x:66,y:476,t:'dev',small:1,desc:'複数のサーバに通信を振り分ける機器。'},
+   {id:'message',label:'メッセージ',x:185,y:410,t:'el',c:'B',desc:'ヘッダと本文でできた、やりとりの中身。'},
+   {id:'ipaddr',label:'IPアドレス',x:318,y:418,t:'up',small:1,desc:'インターネット層の宛先。DNSが答え、DHCPが配る。'},
+   {id:'sec2',label:'②へ TLS・DNSSEC・S/MIME',x:290,y:464,t:'out',small:1,desc:'HTTPS（TLS）、DNSの答えの署名（DNSSEC）、メールの暗号化・署名（S/MIME）、送信の認証（SMTP-AUTH）。'},
+   {id:'tcpudp',label:'TCP・UDP',x:185,y:568,t:'up',desc:'トランスポート層。メッセージはポート番号を付けたセグメントに包まれる。'}],
+  notes:[{x:238,y:502,text:'（443・25・53…）'}],
+  edges:[
+   {f:'browser',t:'http',verb:'使う'},
+   {f:'mailer',t:'mail',verb:'使う'},
+   {f:'http',t:'domain',verb:'URLで指定',vx:-6,vy:-8,a:'end'},
+   {f:'mail',t:'domain',verb:'@の後ろ',vx:8,vy:-8},
+   {f:'dns',t:'domain',verb:'IPに変換',vx:0,vy:16,a:'middle'},
+   {f:'http',t:'message',verb:'送る',vx:6,vy:20},
+   {f:'mail',t:'message',verb:'送る',vx:-6,vy:30,a:'end'},
+   {f:'message',t:'tcpudp',verb:'包まれる',vx:8,vy:2},
+   {f:'fbox',t:'http',verb:'状態を覚える',vx:-6,vy:4,a:'end'},
+   {f:'dbox',t:'message',verb:'受け渡す',vx:-4,vy:20,a:'middle'},
+   {f:'dhcp',t:'ipaddr',verb:'配る',vx:8,vy:4},
+   {f:'message',t:'sec2',verb:'',dash:1,na:1}],
   attacks:[]},
  transport:{color:'#7d2f70',H:580,zone:66,upper:'アプリケーション層（上の層）',low:66,lower:'インターネット層（下の層）',legend:1,
   nodes:[
@@ -408,7 +445,7 @@ const ELEMENTS={
    {id:'cache',label:'ARPキャッシュ',k:'leaf',v:'覚える',desc:'調べた答えをしばらく覚えておく表。覚えている間は、もう全員に聞かない。',fig:mini(['IPアドレス','MAC','残り'],[['192.168.0.2','BB','120秒'],['192.168.0.3','CC','45秒']])},
    {id:'bc',label:'ブロードキャスト',k:'term',v:'全員に聞く',desc:'同じネットワークの全員に届く送り方。',fig:SEND(0)+`<p class="fig">比較：ユニキャスト</p>`+SEND(1),used:[['DHCP',''],['ICMP','']]},
    {id:'uc',label:'ユニキャスト',k:'term',v:'本人が答える',desc:'1台だけに届く送り方。',fig:SEND(1)+`<p class="fig">比較：ブロードキャスト</p>`+SEND(0),used:[['ふつうの通信のほとんど','']]},
-   {id:'dns',label:'DNS',k:'cmp',v:'似た仕組み',desc:'名前からIPアドレスを調べる。ARPと同じ「調べる」仕組み。',heads:['ARP','DNS'],rows:[['調べるもの','IP → MAC','名前 → IP'],['聞き方','全員に聞く','DNSサーバに聞く'],['層','インタフェース層','アプリケーション層']]}],
+   {id:'dns',label:'DNS',k:'cmp',to:'dns',v:'似た仕組み',desc:'名前からIPアドレスを調べる。ARPと同じ「調べる」仕組み。',heads:['ARP','DNS'],rows:[['調べるもの','IP → MAC','名前 → IP'],['聞き方','全員に聞く','DNSサーバに聞く'],['層','インタフェース層','アプリケーション層']]}],
   mech:{type:'flow',hosts:[{id:'A',label:'A',sub:'送りたい人 / MAC AA',x:180,y:42},{id:'B',label:'B',sub:'宛先 / MAC BB',x:76,y:186},{id:'C',label:'C',sub:'関係ない人 / MAC CC',x:284,y:186}],
    status:'Aの ARPキャッシュ：Bの IP →',steps:[
     {arrows:[['A','B','Bの持ち主は？'],['A','C','（全員に届く）']],val:'MAC ？',text:'Aが、全員に「このIPアドレスの持ち主は？」と聞く。'},
@@ -487,7 +524,7 @@ const ELEMENTS={
     {arrows:[],ignore:['C'],val:'10 ⇄ 20 はL3で',text:'VLAN 10と20の間の通信には、L3スイッチやルータが必要。'}]}},
  ipaddr:{layer:'internet',c:'A',title:'IPアドレス',lead:'どのネットワークの、どの機器かを表す番号',
   rel:[
-   {id:'dhcp',label:'DHCP',k:'move',up:1,layer:'app',v:'配る',in:1,desc:'機器にIPアドレスを自動で配る仕組み。アプリケーション層の要素。'},
+   {id:'dhcp',label:'DHCP',k:'move',to:'dhcp',up:1,layer:'app',v:'配る',in:1,desc:'機器にIPアドレスを自動で配る仕組み。アプリケーション層の要素。'},
    {id:'mask',label:'サブネットマスク',k:'leaf',v:'区切りを決める',desc:'どこまでがネットワーク部かを表す値。1が続く部分がネットワーク部。',fig:`<p class="fig"><code>255.255.255.0</code> → 前の24ビットがネットワーク部</p>`},
    {id:'cidr',label:'CIDR',k:'leaf',v:'短く書く',desc:'ネットワーク部の長さを「/」の後ろに書く書き方。',fig:`<p class="fig"><code>192.168.1.0/24</code> ＝ マスク 255.255.255.0</p>`},
    {id:'priv',label:'プライベートアドレス',k:'leaf',v:'中だけで使う',desc:'組織の中だけで自由に使えるアドレス。インターネットにはそのまま出られない。',fig:mini(['範囲','例'],[['10.0.0.0/8','10.1.2.3'],['172.16.0.0/12','172.16.0.5'],['192.168.0.0/16','192.168.1.10']])},
@@ -681,7 +718,112 @@ const ELEMENTS={
     {arrows:[['A','N','少しだけ','','t',-6]],val:'1',text:'最初は少しだけ送る（スロースタート）。'},
     {arrows:[['A','N','倍に増やす','','t',-6]],val:'2 → 4 → 8',hot:'ok',text:'確認応答が返るたびに、送る量を増やしていく。'},
     {arrows:[['A','N','消えた','bad','t',-6]],val:'8',text:'パケットが消えた。混雑していると判断する。'},
-    {arrows:[['A','N','減らして送る','','t',-6]],val:'4',text:'送る量を減らして、混雑をひどくしないようにする。'}]}}
+    {arrows:[['A','N','減らして送る','','t',-6]],val:'4',text:'送る量を減らして、混雑をひどくしないようにする。'}]}},
+ domain:{layer:'app',c:'A',title:'ドメイン名',lead:'サーバを名前で表したもの',
+  rel:[
+   {id:'dns',label:'DNS',k:'move',to:'dns',v:'IPに変換',in:1},
+   {id:'tld',label:'TLD',k:'leaf',v:'いちばん右',desc:'いちばん右の部分（.jp、.com など）。トップレベルドメイン。',fig:`<p class="fig">www.example.co.<b>jp</b></p>`},
+   {id:'url',label:'URL',k:'leaf',v:'Webで使う',desc:'Webで場所を表す書き方。ドメイン名が入る。',fig:`<p class="fig">https://<b>www.example.co.jp</b>/index.html</p>`},
+   {id:'maddr',label:'メールアドレス',k:'leaf',v:'@の後ろ',desc:'@の後ろがドメイン名。どのメールサーバに届けるかを表す。',fig:`<p class="fig">user@<b>example.co.jp</b></p>`},
+   {id:'fqdn',label:'FQDN',k:'term',v:'省略しない形',desc:'ホスト名からTLDまで、省略せずに書いたドメイン名。',fig:`<p class="fig">www ＋ example.co.jp ＝ www.example.co.jp</p>`,used:[['DNSのレコード','el-dns-rel'],['サーバ証明書','']]},
+   {id:'ipaddr',label:'IPアドレス',k:'cmp',to:'ipaddr',down:1,v:'層ごとの住所',desc:'インターネット層の宛先。DNSでドメイン名から変換する。',heads:['ドメイン名','IPアドレス'],rows:[['層','アプリケーション層','インターネット層'],['読む人','人','機器'],['例','www.example.jp','203.0.113.5']]}],
+  mech:{type:'struct',caption:'右ほど大きなまとまり。DNSは右から順にたどる',fields:[
+   ['www','ホスト名','そのドメインの中の、どのサーバか。',1],['example','組織のドメイン','組織が取った名前。',1.4],['co','種類','組織の種類（co＝会社）。',.7],['jp','TLD','いちばん上のまとまり（国や種類）。',.7]]}},
+ message:{layer:'app',c:'B',title:'メッセージ',lead:'ヘッダと本文でできた、やりとりの中身',
+  rel:[
+   {id:'method',label:'メソッド',k:'leaf',v:'何をしたいか',desc:'リクエストで何をしたいかを表す。',fig:mini(['メソッド','意味'],[['GET','取得'],['POST','送信'],['PUT','更新'],['DELETE','削除']])},
+   {id:'status',label:'ステータスコード',k:'leaf',v:'結果',desc:'レスポンスで結果を表す3けたの番号。',fig:mini(['番号','意味'],[['200','成功'],['301','移動した'],['404','見つからない'],['500','サーバのエラー']])},
+   {id:'header',label:'ヘッダ',k:'term',v:'付け足す情報',desc:'本文の前に付ける、やりとりのための情報。',fig:`<p class="fig">Host・Cookie・Content-Type など</p>`,used:[['Cookie（ヘッダで送る）','el-cookie-rel'],['メールのヘッダ（宛先・件名）','el-mail-rel']]},
+   {id:'seg',label:'セグメント',k:'cmp',to:'segment',down:1,v:'包まれる',desc:'トランスポート層での呼び名。',heads:['メッセージ','セグメント'],rows:[['層','アプリケーション層','トランスポート層'],['宛先','ドメイン名（URL）','ポート番号']]}],
+  mech:{type:'struct',caption:'リクエストは「メソッド＋URL」、レスポンスは「ステータスコード」から始まる',fields:[
+   ['1行目','メソッド・URL／ステータス','例：GET /index.html、200 OK',1.4],['ヘッダ','付け足す情報','Host、Cookie、Content-Typeなど。',1],['本文','中身','HTMLや送るデータ。',1.2]]}},
+ http:{layer:'app',c:'C',title:'HTTP',lead:'リクエストを送り、レスポンスが返る',
+  rel:[
+   {id:'h23',label:'HTTP/2・HTTP/3',k:'cmp',v:'新しい版',desc:'速くした新しい版。',heads:['HTTP/2','HTTP/3'],rows:[['土台','TCP','QUIC（UDP）'],['特徴','1本の接続でまとめて送る','接続までの往復が少ない']]},
+   {id:'quic',label:'QUIC',k:'move',to:'quic',down:1,v:'HTTP/3の土台'},
+   {id:'cookie',label:'Cookie',k:'move',to:'cookie',v:'状態を覚える',in:1},
+   {id:'proxy',label:'プロキシ',k:'move',to:'proxy',v:'中継'},
+   {id:'https',label:'②へ HTTPS',k:'out',v:'暗号化',desc:'HTTPをTLSで暗号化したもの（443番）。'}],
+  mech:{type:'flow',hosts:[{id:'B',label:'ブラウザ',sub:'',x:66,y:40,w:112},{id:'S',label:'Webサーバ',sub:'80・443番',x:294,y:40,w:112}],
+   status:'表示：',steps:[
+    {arrows:[['B','S','GET /index.html','','t',-6]],val:'待ち',text:'ブラウザが、ほしいページをリクエストする。'},
+    {arrows:[['S','B','200 OK ＋ HTML','','b',8]],val:'表示',hot:'ok',text:'サーバが、結果と中身をレスポンスで返す。1往復で終わり、前のやりとりは覚えない。'}]}},
+ mail:{layer:'app',c:'C',title:'メール',lead:'SMTPで送り、POP3やIMAP4で受け取る',
+  rel:[
+   {id:'proto',label:'SMTP・POP3・IMAP4',k:'cmp',v:'役割の違い',desc:'送るのと受け取るので仕組みが違う。',heads:['SMTP','POP3','IMAP4'],rows:[['役割','送る','受け取る（持ってくる）'],['ポート','25・587','110']]},
+   {id:'sub',label:'サブミッションポート',k:'move',to:'port',down:1,v:'587番で送る',desc:'トランスポート層のポート番号へ。'},
+   {id:'smime',label:'②へ S/MIME・SMTP-AUTH',k:'out',v:'暗号化・認証',desc:'メールの暗号化と署名（S/MIME）、送るときの認証（SMTP-AUTH）。'}],
+  mech:{type:'flow',hosts:[{id:'A',label:'送る人',sub:'メールソフト',x:180,y:34,w:150},{id:'S1',label:'送信側サーバ',sub:'',x:180,y:124,w:150},{id:'S2',label:'受信側サーバ',sub:'',x:180,y:214,w:150},{id:'B',label:'受け取る人',sub:'メールソフト',x:180,y:304,w:150}],
+   status:'メールの場所：',steps:[
+    {arrows:[['A','S1','SMTP（587）','','r']],val:'送信側サーバ',text:'メールソフトから、自分のメールサーバへSMTPで送る。'},
+    {arrows:[['S1','S2','SMTP（25）','','r']],val:'受信側サーバ',text:'サーバどうしもSMTPで届ける。宛先はDNSのMXレコードで調べる。'},
+    {arrows:[['B','S2','POP3／IMAP4','','r',26]],val:'受け取る人',hot:'ok',text:'受け取る人は、POP3（持ってくる）かIMAP4（サーバに置いたまま見る）で読む。'}]}},
+ proxy:{layer:'app',c:'D',title:'プロキシ',lead:'代わりにサーバへ取りに行く中継サーバ',
+  rel:[
+   {id:'cache',label:'キャッシュ',k:'term',v:'覚えておく',desc:'一度取ったものを覚えておき、次は取りに行かずに返すこと。',fig:`<p class="fig">2回目は手元から返す → 速い</p>`,used:[['DNSのキャッシュサーバ','el-dns-rel'],['ARPキャッシュ','el-arp-rel']]},
+   {id:'lb',label:'ロードバランサー',k:'cmp',to:'lb',v:'似た中継',desc:'複数のサーバに振り分ける中継。',heads:['プロキシ','ロードバランサー'],rows:[['目的','代わりに取りに行く','負荷を分ける'],['置く場所','利用者側・サーバ側','サーバ側']]}],
+  mech:{type:'compare',caption:'どちら側の代わりをするかで分ける',heads:['','フォワードプロキシ','リバースプロキシ'],rows:[
+   ['置く場所','利用者のネットワーク','サーバの手前'],['代わりをする相手','利用者','サーバ'],['目的','閲覧の制限・記録','負荷分散・サーバを隠す']]}},
+ lb:{layer:'app',c:'D',title:'ロードバランサー',lead:'複数のサーバに通信を振り分ける',
+  rel:[
+   {id:'algo',label:'振り分け方式',k:'leaf',v:'決め方',desc:'どのサーバに渡すかの決め方。',fig:mini(['方式','決め方'],[['ラウンドロビン','順番に'],['最小接続','すいている所へ']])},
+   {id:'sticky',label:'セッション維持',k:'term',v:'同じ人は同じ所へ',desc:'同じ利用者の通信を、同じサーバに渡し続けること。',fig:`<p class="fig">Aさん → いつもサーバ1</p>`,used:[['Cookie・セッション','el-cookie-rel']]},
+   {id:'dnsrr',label:'DNSラウンドロビン',k:'cmp',v:'似た仕組み',desc:'DNSの答えを順番に変えて振り分ける。',heads:['ロードバランサー','DNSラウンドロビン'],rows:[['振り分ける所','機器が受けて渡す','DNSの答えを変える'],['故障したサーバ','外せる','外せない（答えてしまう）']]}],
+  mech:{type:'flow',hosts:[{id:'U',label:'利用者',sub:'',x:180,y:34,w:150},{id:'L',label:'ロードバランサー',sub:'',x:180,y:124,w:150},{id:'S1',label:'サーバ1',sub:'',x:76,y:224,w:120},{id:'S2',label:'サーバ2',sub:'',x:284,y:224,w:120}],
+   status:'次に渡す先：',steps:[
+    {arrows:[['U','L','アクセス','','r']],val:'サーバ1',text:'利用者は、ロードバランサーにアクセスする。'},
+    {arrows:[['L','S1','1人目']],val:'サーバ2',text:'1人目をサーバ1へ渡す。'},
+    {arrows:[['L','S2','2人目']],val:'サーバ1',hot:'ok',text:'2人目をサーバ2へ渡す。負荷が分かれる。'}]}},
+ dns:{layer:'app',c:'E',title:'DNS',lead:'ドメイン名をIPアドレスに変換する',
+  rel:[
+   {id:'domain',label:'ドメイン名',k:'move',to:'domain',v:'IPに変換'},
+   {id:'cachesv',label:'キャッシュと権威',k:'cmp',v:'2種類のサーバ',desc:'聞いて回るサーバと、答えを持っているサーバ。',heads:['キャッシュDNSサーバ','権威DNSサーバ'],rows:[['役割','代わりに聞いて回り、覚える','自分のドメインの答えを持つ'],['聞く人','利用者の端末','キャッシュDNSサーバ']]},
+   {id:'rr',label:'レコード',k:'leaf',v:'答えの種類',desc:'DNSが持つ答えの種類。',fig:mini(['種類','答え'],[['A','IPアドレス（IPv4）'],['AAAA','IPアドレス（IPv6）'],['MX','メールサーバ'],['CNAME','別名']])},
+   {id:'arp',label:'ARP',k:'cmp',to:'arp',down:1,v:'似た仕組み',desc:'IPアドレスからMACアドレスを調べる。DNSと同じ「調べる」仕組み。',heads:['DNS','ARP'],rows:[['調べるもの','名前 → IP','IP → MAC'],['聞き方','DNSサーバに聞く','全員に聞く']]},
+   {id:'dnssec',label:'②へ DNSSEC',k:'out',v:'答えに署名',desc:'DNSの答えに署名を付け、偽物でないか確かめられるようにする。'}],
+  mech:{type:'flow',hosts:[{id:'PC',label:'PC',sub:'',x:66,y:40,w:112},{id:'C',label:'キャッシュDNS',sub:'',x:66,y:160,w:112},{id:'R',label:'ルート',sub:'権威',x:294,y:40,w:112},{id:'J',label:'.jp',sub:'権威',x:294,y:120,w:112},{id:'E',label:'example.jp',sub:'権威',x:294,y:200,w:112}],
+   status:'わかったこと：',steps:[
+    {arrows:[['PC','C','www.example.jpは？','','l']],val:'―',text:'PCが、キャッシュDNSサーバに聞く。'},
+    {arrows:[['C','R','.jpは？']],val:'.jpの場所',text:'キャッシュDNSサーバが、ルートから順にたどる。'},
+    {arrows:[['C','J','example.jpは？']],val:'example.jpの場所',text:'.jpの権威サーバが、次に聞く先を教える。'},
+    {arrows:[['C','E','wwwは？']],val:'203.0.113.5',hot:'ok',text:'example.jpの権威サーバが答えを返す。キャッシュDNSは覚えてPCに返す。'}]}},
+ dhcp:{layer:'app',c:'E',title:'DHCP',lead:'機器にIPアドレスなどの設定を自動で配る',
+  rel:[
+   {id:'ipaddr',label:'IPアドレス',k:'move',to:'ipaddr',down:1,v:'配る'},
+   {id:'lease',label:'リース期間',k:'leaf',v:'貸す期間',desc:'配ったIPアドレスを使ってよい期間。切れる前に延長する。',fig:`<p class="fig">24時間貸す → 半分で延長を頼む</p>`},
+   {id:'bc',label:'ブロードキャスト',k:'term',v:'最初は全員に',desc:'まだIPアドレスがないので、最初は全員あてに送る。',fig:SEND(0),used:[['ARPの問い合わせ','el-arp-rel'],['IPアドレス（送り方）','el-ipaddr-rel']]}],
+  mech:{type:'flow',hosts:[{id:'PC',label:'PC',sub:'IPなし',x:66,y:40,w:112},{id:'S',label:'DHCPサーバ',sub:'',x:294,y:40,w:112}],
+   status:'PCのIPアドレス：',steps:[
+    {arrows:[['PC','S','DISCOVER','','t',-6]],val:'なし',text:'PCが全員に「DHCPサーバはいますか」と送る（ブロードキャスト）。'},
+    {arrows:[['S','PC','OFFER','','b',8]],val:'なし',text:'サーバが「このアドレスはどうですか」と提案する。'},
+    {arrows:[['PC','S','REQUEST','','t',-6]],val:'なし',text:'PCが「それを使います」と申し込む。'},
+    {arrows:[['S','PC','ACK','','b',8]],subs:{PC:'192.168.1.10'},val:'192.168.1.10',hot:'ok',text:'サーバが承認し、PCはIPアドレスを使い始める。'}]}},
+ ntp:{layer:'app',c:'E',title:'NTP',lead:'機器の時刻を時刻サーバに合わせる',
+  rel:[
+   {id:'stratum',label:'ストラタム',k:'leaf',v:'階層',desc:'正確な時計からの距離を表す階層。0が原子時計など、数が大きいほど遠い。',fig:`<p class="fig">原子時計(0) → サーバ(1) → サーバ(2) …</p>`},
+   {id:'why',label:'ずれると困ること',k:'leaf',v:'なぜ必要か',desc:'時刻がずれると、ログの順番が分からなくなり、証明書の期限も正しく判断できない。',fig:mini(['困ること','理由'],[['ログ','いつ何が起きたか並べられない'],['証明書','有効期限を判断できない']])}],
+  mech:{type:'flow',hosts:[{id:'PC',label:'PC',sub:'10:00:05',x:66,y:40,w:112},{id:'S',label:'時刻サーバ',sub:'10:00:00',x:294,y:40,w:112}],
+   status:'PCの時刻：',steps:[
+    {arrows:[['PC','S','今何時？','','t',-6]],val:'10:00:05（ずれ）',text:'PCが時刻サーバに問い合わせる。'},
+    {arrows:[['S','PC','10:00:00','','b',8]],subs:{PC:'10:00:00'},val:'10:00:00',hot:'ok',text:'返ってきた時刻と、行き帰りにかかった時間から、ずれを直す。'}]}},
+ cookie:{layer:'app',c:'F',title:'Cookie・セッション',lead:'前のやりとりを覚えないHTTPで、同じ人だと分かるようにする',
+  rel:[
+   {id:'http',label:'HTTP',k:'move',to:'http',v:'状態を覚える'},
+   {id:'sid',label:'セッションID',k:'leaf',v:'目印',desc:'サーバが利用者ごとに付ける番号。Cookieに入れて渡す。',fig:`<p class="fig">Set-Cookie: SID=a8f3…</p>`},
+   {id:'attr',label:'Cookieの属性',k:'leaf',v:'送り方の決まり',desc:'Cookieの扱い方を決める印。',fig:mini(['属性','意味'],[['Secure','HTTPSのときだけ送る'],['HttpOnly','スクリプトから読めない'],['Expires','有効期限']])},
+   {id:'stateless',label:'ステートレス',k:'term',v:'HTTPの性質',desc:'前のやりとりを覚えない性質。1回ごとに独立している。',fig:`<p class="fig">1回目と2回目は別の人に見える</p>`,used:[['HTTP','el-http-rel'],['UDP（確認しない）','el-udp-rel']]},
+   {id:'webapp',label:'Developmentへ Webアプリ',k:'out',v:'作り方',desc:'Webアプリの作り方は Development で扱う。',note:'Development は、まだ設計中です。'}],
+  mech:{type:'flow',hosts:[{id:'B',label:'ブラウザ',sub:'',x:66,y:40,w:112},{id:'S',label:'Webサーバ',sub:'',x:294,y:40,w:112}],
+   status:'サーバから見て：',steps:[
+    {arrows:[['B','S','ログイン','','t',-6]],val:'だれ？',text:'ブラウザがログインする。'},
+    {arrows:[['S','B','Set-Cookie: SID=a8f3','','b',8]],val:'a8f3＝Aさん',text:'サーバがセッションIDを決め、Cookieとして渡す。'},
+    {arrows:[['B','S','Cookie: SID=a8f3','','t',-6]],val:'Aさんだ',hot:'ok',text:'次からブラウザはCookieを送り返す。サーバは同じ人だと分かる。'}]}},
+ api:{layer:'app',c:'F',title:'API',lead:'プログラムどうしがHTTPでやりとりする窓口',
+  rel:[
+   {id:'json',label:'JSON',k:'term',v:'データの書き方',desc:'名前と値の組でデータを書く形式。',fig:`<p class="fig"><code>{"name":"A","age":20}</code></p>`,used:[['REST・GraphQLの答え','']]},
+   {id:'method',label:'HTTPメソッド',k:'move',to:'message',v:'GET・POSTで操作',desc:'メッセージの要素へ。'}],
+  mech:{type:'compare',caption:'RESTはURLごと、GraphQLは1つの窓口でほしい分だけ',heads:['','REST','GraphQL'],rows:[
+   ['窓口','データごとにURLがある','1つのURL'],['操作','HTTPメソッド（GET・POST…）','問い合わせの文で指定'],['受け取る量','決まった形で全部','ほしい項目だけ']]}}
 };
 const NEARK={move:'el',leaf:'leaf',term:'term',cmp:'sim',out:'out'};
 // 要素を中心にした関係マップを、周りの要素の数から自動で配置する
@@ -700,7 +842,7 @@ function elMap(id){
   ring.forEach((r,i)=>{const top=i<nt,k=top?nt:ring.length-nt,j=top?i:i-nt,deg=top?arc(k,j,k>2?-156:-140,k>2?-24:-40,up.length,-90):arc(k,j,k>2?24:40,k>2?156:140,dn.length,90),a=deg*Math.PI/180;
     nodes.push({id:r.id,label:r.label,x:cx+rx*Math.cos(a),y:cy+ry*Math.sin(a),t:NEARK[r.k],small:r.small,ref:r})});
   const edges=E.rel.map(r=>{const e=r.in?{f:r.id,t:'c-'+id}:{f:'c-'+id,t:r.id};return{...e,verb:r.v,...(r.up||r.down?{vx:7,vy:4,a:'start'}:{vx:0,vy:-5,a:'middle'}),dash:r.k==='cmp'||r.k==='out'}});
-  const UP={link:'インターネット層',internet:'トランスポート層',transport:'アプリケーション層'},LO={internet:'インタフェース層',transport:'インターネット層'};
+  const UP={link:'インターネット層',internet:'トランスポート層',transport:'アプリケーション層',app:'使う人の道具'},LO={internet:'インタフェース層',transport:'インターネット層',app:'トランスポート層'};
   return{color:PLACES[E.layer].color,H,zone:up.length?66:0,upper:UP[E.layer]+'（上の層）',low:dn.length?66:0,lower:(LO[E.layer]||'')+'（下の層）',nodes,edges,attacks:[]};
 }
 let curEl=null,curFrom=null,fsel=null;
@@ -714,7 +856,7 @@ function elPanel(M){
   if(r.k==='term'){out.push(r.fig||'');out.push(`<div class="sec" style="margin-top:10px">ほかに使われている所</div><div class="chips">${r.used.map(([t,h])=>h?`<a href="#${h}">${t} ›</a>`:`<span>${t}</span>`).join('')}</div>`)}
   if(r.k==='cmp'){out.push(`<table class="cmp"><thead><tr><th></th>${r.heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${r.rows.map(x=>`<tr class="diff">${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
     if(r.to&&ELEMENTS[r.to])out.push(card(`el-${r.to}-rel-from-${curEl}`,`${ELEMENTS[r.to].title}を開く`,'移動するかは自分で選ぶ'))}
-  if(r.k==='out')out.push(`<p class="note">② Crypto & Identity は、まだ設計中です。</p>`);
+  if(r.k==='out')out.push(`<p class="note">${r.note||'② Crypto & Identity は、まだ設計中です。'}</p>`);
   if(r.k==='move'&&r.layer)out.push(`<p class="note">${PLACES[r.layer].name}の要素です。試作では、まだ中身を作っていません（本来はここで層の色が切り替わります）。</p>`,card('place-'+r.layer,PLACES[r.layer].name+'を見る',''));
   if(r.atk)out.push(`<a class="redtag" href="#${r.atk[1]==='tab'?elHref(curEl,'attack'):r.atk[1]}">! ${r.atk[0]} ›</a>`);
   return`<div class="panel"><b>${r.label}</b><span class="kind">${KIND[r.k]}</span><p>${r.desc||''}</p>${out.join('')}</div>`;
