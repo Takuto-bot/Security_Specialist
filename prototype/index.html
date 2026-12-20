@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>セキスペ つながり試作</title>
+<meta name="claude:search" content="情報処理安全確保支援士の学習アプリの試作です。TCP/IPの4階層から、層、プロトコル、仕組みの図解へとタップで段階的に深く潜れます。TCPから攻撃のSYNフラッドへ横に移動したり、3ウェイハンドシェイクを1ステップずつ再生したりできます。紺色の画面のスマホアプリ風の画面です。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1628;--card:#1a2742;--line:#2b3a5c;--ink:#eef2fb;--sub:#9fb0d0;--acc:#f5c84c;--link:#6fb3ff;--up:#b07a1a;--down:#5b3aa6;--cmp:#3d4f75;--atk:#b8323f;--def:#21865a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#070c18;color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+#app{max-width:460px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
+header{padding:20px 20px 8px}
+main{flex:1;padding:4px 20px 96px}
+.crumb{font-size:13px;color:var(--link);display:flex;flex-wrap:wrap;gap:2px 4px}
+.crumb a{color:inherit;text-decoration:none}.crumb a:hover{text-decoration:underline}
+.crumb span{color:var(--sub)}
+h1{font-size:30px;line-height:1.15;margin:4px 0 2px}
+.lead{color:var(--sub);font-size:14px;margin:0}
+a.card,button.card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0;cursor:pointer;min-height:56px}
+.card:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card b{display:block;font-size:18px}
+.card small{display:block;color:var(--sub);font-size:13px}
+.card .grow{flex:1}
+.card .go{color:var(--sub);font-size:20px}
+.layer{border:0;min-height:76px}
+.layer small{color:#f1e6ff;opacity:.85}
+.prog{font-size:12px;background:#0006;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.done-mark{color:#7fe0a8;font-size:13px}
+.sec{font-size:13px;color:var(--sub);margin:20px 0 4px}
+.small-card{min-height:48px!important;padding:10px 16px!important}
+.small-card b{font-size:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
+.box ol{margin:0;padding-left:1.4em}.box li{margin:4px 0}
+.tag{font-size:12px;border-radius:6px;padding:1px 8px;margin-right:8px;white-space:nowrap;color:#fff}
+.t-up{background:var(--up)}.t-down{background:var(--down)}.t-cmp{background:var(--cmp)}.t-atk{background:var(--atk)}.t-def{background:var(--def)}.t-part{background:#2f6f8f}
+.hl{border:2px solid var(--acc)!important}
+.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer}
+.btn.pri{background:#24477e;border-color:#3d6bb3}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ok{background:#174a35;border-color:#2c7d59}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+.note{font-size:13px;color:var(--sub)}
+svg{display:block;width:100%;height:auto}
+.explain h3{margin:0 0 4px;font-size:16px;color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px;text-align:center;vertical-align:middle}
+th{color:var(--sub);font-weight:500}
+td:first-child{color:var(--sub);text-align:left}
+tr.diff td:not(:first-child){background:#4a3c10;color:#fff3c4}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;display:flex;background:#0b1222;border-top:1px solid var(--line)}
+nav a{flex:1;text-align:center;padding:10px 0 14px;font-size:13px;color:var(--sub);text-decoration:none;min-height:52px}
+nav a.on{color:var(--link);font-weight:700}
+nav a.off{opacity:.4}
+.foot{text-align:center;font-size:13px;color:var(--sub);margin-top:24px}
+@media(prefers-reduced-motion:no-preference){main{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top"></header>
+  <main id="main"></main>
+  <nav id="tabs"></nav>
+</div>
+<script>
+{
+/* ===== 知識データ（要素・関係・図解） ===== */
+const CATS={
+  infra:{name:'Network & Systems',tab:'Infra',lead:'通信は4つの層の役割分担でできている'},
+  crypto:{name:'Crypto & Identity',tab:'Crypto'},
+  attack:{name:'Attack & Defense',tab:'Attack',lead:'攻撃と、それに効く対策'},
+  grc:{name:'Governance & Compliance',tab:'GRC'}
+};
+const PLACES={
+  app:{cat:'infra',name:'アプリケーション層',hint:'何をやりとりするか',color:'#8a5a12'},
+  transport:{cat:'infra',name:'トランスポート層',hint:'どのアプリに、どう届けるか',color:'#7d2f70'},
+  internet:{cat:'infra',name:'インターネット層',hint:'どのネットワークの、どの機器へ',color:'#55309a'},
+  link:{cat:'infra',name:'ネットワークインタフェース層',hint:'隣の機器まで届ける',color:'#1e4f86'},
+  netatk:{cat:'attack',name:'ネットワーク系の攻撃',hint:'通信の仕組みの弱点を突く',color:'#8f2533'},
+  netdef:{cat:'attack',name:'ネットワーク系の対策',hint:'攻撃を防ぐ・弱める',color:'#1b6b48'}
+};
+// role: main=主役 / mech=この層の仕組み / more=その他（折りたたみ）
+const NODES=[
+ {id:'http',place:'app',role:'main',label:'HTTP',sub:'Webのページやデータをやりとりする'},
+ {id:'dns',place:'app',role:'main',label:'DNS',sub:'ドメイン名からIPアドレスを調べる'},
+ {id:'smtp',place:'app',role:'main',label:'SMTP',sub:'メールを送る・中継する'},
+ {id:'tcp',place:'transport',role:'main',label:'TCP',sub:'確実に届ける（信頼性重視）',def:'コネクション型で、確実に届けるプロトコル',
+  points:['通信前に接続を確立する（3ウェイハンドシェイク）','届いたか確認し、届いていなければ再送する','順番どおりに並べ直してアプリに渡す'],diagram:'handshake'},
+ {id:'udp',place:'transport',role:'main',label:'UDP',sub:'速く届ける（速度重視）',def:'確認をせず、すぐ送るコネクションレス型のプロトコル',
+  points:['接続の手順がなく、すぐ送り始められる','再送も並べ直しもしない（必要ならアプリ側で行う）','ヘッダが小さく速いので、DNSや音声・動画に向く']},
+ {id:'quic',place:'transport',role:'main',label:'QUIC',sub:'UDPの上で速さと信頼性を両立',def:'UDPの上で、TCPの信頼性とTLS 1.3の暗号化をまとめて提供するプロトコル',
+  points:['接続と暗号化の準備を一度に行うので、つながるまでが速い','暗号化が必須（TLS 1.3を組み込んでいる）','1つのデータが遅れても、ほかのデータの到着を止めない']},
+ {id:'port',place:'transport',role:'mech',label:'ポート番号',sub:'相手のどのアプリに届けるか',def:'通信相手の機器の中で、どのアプリ（サービス）に届けるかを示す番号',
+  points:['0〜1023はウェルノウンポートと呼ばれ、よく使うサービスに割り当て済み','例：HTTP 80、HTTPS 443、SMTP 25、DNS 53','FWはポート番号を見て、通してよい通信かを判断する']},
+ {id:'ack',place:'transport',role:'more',label:'確認応答・再送制御',sub:'届いたことを伝え、欠けたら送り直す',def:'受信側がどこまで受け取ったかを返し、届かなかったデータを送り直す仕組み',
+  points:['受信側は「次に欲しい番号」をACKとして返す','一定時間ACKが来なければ、送信側は送り直す','データの順番はシーケンス番号で管理する']},
+ {id:'window',place:'transport',role:'more',label:'ウィンドウ制御',sub:'確認を待たずにまとめて送る',def:'確認応答を待たずに送ってよい量（ウィンドウサイズ）を決め、まとめて送って効率を上げる仕組み',
+  points:['1つずつ確認を待つより、まとめて送るほうが速い','受信側が受け取れる量に合わせて、ウィンドウサイズを調整する（フロー制御）']},
+ {id:'ip',place:'internet',role:'main',label:'IP',sub:'宛先のIPアドレスまで運ぶ'},
+ {id:'icmp',place:'internet',role:'main',label:'ICMP',sub:'通信のエラーや到達確認を伝える'},
+ {id:'ethernet',place:'link',role:'main',label:'Ethernet',sub:'同じネットワーク内でフレームを届ける'},
+ {id:'arp',place:'link',role:'main',label:'ARP',sub:'IPアドレスからMACアドレスを調べる'},
+ {id:'synflood',place:'netatk',role:'main',label:'SYNフラッド',sub:'接続の「待ち状態」を大量に作らせる',def:'送信元を偽ったSYNを大量に送り、サーバの接続待ちの枠を埋めてサービスを止めるDoS攻撃',
+  points:['3ウェイハンドシェイクの「ACK待ち」を悪用する','送信元IPアドレスを偽装するので、攻撃元を特定しにくい','待ちの枠が埋まると、正規の利用者が接続できなくなる'],diagram:'synflood'},
+ {id:'syncookie',place:'netdef',role:'main',label:'SYN cookie',sub:'SYNを受けた時点では状態を保存しない',def:'SYNを受け取っても待ち状態を保存せず、接続情報をシーケンス番号に埋め込んでSYN/ACKを返す対策',
+  points:['正しいACKが返ってきたときだけ、接続を作る','偽装したSYNを大量に受けても、待ちの枠が埋まらない']}
+];
+// [from, to, type, note]  type: uses / compares / targets / prevents / partOf
+const EDGES=[
+ ['http','tcp','uses','HTTP/1.1・HTTP/2'],['http','quic','uses','HTTP/3'],['smtp','tcp','uses'],['dns','udp','uses','通常の問い合わせ'],
+ ['tcp','ip','uses'],['udp','ip','uses'],['quic','udp','uses'],['ip','ethernet','uses'],
+ ['tcp','udp','compares'],['synflood','tcp','targets'],['syncookie','synflood','prevents'],
+ ['ack','tcp','partOf'],['window','tcp','partOf']
+];
+const COMPARES={'tcp-udp':{a:'tcp',b:'udp',rows:[
+  ['接続','事前に確立する','しない',1],['届いたかの確認','確認・再送あり','なし',1],['順番','並べ直す','保証しない',1],
+  ['速さ','手順が多く遅め','速い',0],['主な用途','HTTP・SMTP・SSH','DNS・音声・動画・QUIC',0]],
+  tip:['信頼性が必要ならTCP、速さが大事ならUDP','QUIC（HTTP/3）はUDPの上で信頼性を自前で作る']}};
+const DIAGRAMS={
+ handshake:{node:'tcp',title:'3ウェイハンドシェイク',actors:['クライアント','サーバ'],end:'接続確立 → データ送信へ',steps:[
+  {f:0,t:1,label:'① SYN',text:'クライアントが「接続したい（SYN）」と送る。自分の開始番号（シーケンス番号）も伝える。'},
+  {f:1,t:0,label:'② SYN / ACK',text:'サーバが「受け取った（ACK）」と「こちらも接続したい（SYN）」を同時に返す。'},
+  {f:0,t:1,label:'③ ACK',text:'クライアントが、サーバのSYNに「受け取った（ACK）」と返す。これで接続が確立する。'}]},
+ synflood:{node:'synflood',title:'SYNフラッドのしくみ',actors:['攻撃者','サーバ','偽の送信元'],end:'正規の接続を受け付けられない',steps:[
+  {f:0,t:1,label:'① SYN（送信元を偽装）',text:'攻撃者が、送信元IPアドレスを偽ったSYNを送る。'},
+  {f:1,t:2,label:'② SYN / ACK',text:'サーバはSYN/ACKを偽の送信元へ返し、ACKを待つ（ハーフオープン）。ACKは返ってこない。'},
+  {f:0,t:1,label:'③ SYN を大量に',text:'攻撃者はこれを大量に繰り返す。'},
+  {f:1,t:1,label:'待ちの枠が満杯',text:'ACK待ちの接続でサーバの枠が埋まり、正規の利用者の接続を受け付けられなくなる。対策はSYN cookieなど。'}]}
+};
+// 大項目ごとに「第3段のつながり」に何を出すか（最大4方向）
+const RULES={
+ infra:[
+  {tag:'上の層',cls:'up',find:id=>EDGES.filter(e=>e[2]==='uses'&&e[1]===id&&placeOf(e[0])!==placeOf(id)).map(e=>[e[0],`${L(e[0])} が使う`+(e[3]?`（${e[3]}）`:'')])},
+  {tag:'下の層',cls:'down',find:id=>EDGES.filter(e=>e[2]==='uses'&&e[0]===id&&placeOf(e[1])!==placeOf(id)).map(e=>[e[1],`${L(e[1])} の上で動く`])},
+  {tag:'同じ層',cls:'part',find:id=>EDGES.filter(e=>e[2]==='uses'&&e[0]===id&&placeOf(e[1])===placeOf(id)).map(e=>[e[1],`${L(e[1])} の上で動く`])},
+  {tag:'仕組み',cls:'part',find:id=>EDGES.filter(e=>e[2]==='partOf'&&e[0]===id).map(e=>[e[1],`${L(e[1])} の仕組み`])},
+  {tag:'比較',cls:'cmp',find:id=>EDGES.filter(e=>e[2]==='compares'&&(e[0]===id||e[1]===id)).map(e=>{const o=e[0]===id?e[1]:e[0];return['cmp:'+e[0]+'-'+e[1],`${L(o)} との違い`]})},
+  {tag:'攻撃',cls:'atk',find:id=>EDGES.filter(e=>e[2]==='targets'&&e[1]===id).map(e=>[e[0],`${L(e[0])}（③へ）`])}],
+ attack:[
+  {tag:'狙う',cls:'up',find:id=>EDGES.filter(e=>e[2]==='targets'&&e[0]===id).map(e=>[e[1],`${L(e[1])} の弱点（①へ）`])},
+  {tag:'対策',cls:'def',find:id=>EDGES.filter(e=>e[2]==='prevents'&&e[1]===id).map(e=>[e[0],`${L(e[0])} で防ぐ`])},
+  {tag:'防ぐ',cls:'atk',find:id=>EDGES.filter(e=>e[2]==='prevents'&&e[0]===id).map(e=>[e[1],`${L(e[1])} を防ぐ`])}]
+};
+
+/* ===== ヘルパー ===== */
+const N=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const L=id=>N[id]?.label||id;
+const placeOf=id=>N[id]?.place;
+const catOf=id=>PLACES[placeOf(id)].cat;
+const KEY='sekispe-proto-understood';
+let done={};try{done=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+let step=window.claude?.hot?.data?.step??0, lastRoute='';
+const $=id=>document.getElementById(id);
+const crumbs=list=>`<div class="crumb">${list.map(([t,h])=>h?`<a href="#${h}">${t}</a><span>›</span>`:'').join('')}</div>`;
+const trailOf=id=>{const p=placeOf(id),c=PLACES[p].cat;return[[CATS[c].name,c==='infra'?'home':'attack'],[PLACES[p].name,'place-'+p]]};
+const card=(href,title,sub,extra='',cls='')=>`<a class="card ${cls}" href="#${href}"><span class="grow"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span>${extra}<span class="go">›</span></a>`;
+const progress=p=>{const ids=NODES.filter(n=>n.place===p&&n.points).map(n=>n.id);return ids.length?`<span class="prog">理解 ${ids.filter(i=>done[i]).length}/${ids.length}</span>`:''};
+
+/* ===== 画面 ===== */
+function home(){
+  return{head:`<h1>Network &amp; Systems</h1><p class="lead">${CATS.infra.lead}</p>`,
+   body:Object.entries(PLACES).filter(([,p])=>p.cat==='infra').map(([id,p])=>
+     `<a class="card layer" style="background:${p.color}" href="#place-${id}"><span class="grow"><b>${p.name}</b><small>${p.hint}</small></span>${progress(id)}<span class="go">›</span></a>`).join('')
+     +`<p class="foot">上から下へ、データが包まれて送られる ↓</p><p class="foot" style="opacity:.6">その他（DB・開発・運用・クラウド）は試作の対象外</p>`};
+}
+function attackHome(){
+  return{head:`<h1>Attack &amp; Defense</h1><p class="lead">${CATS.attack.lead}</p>`,
+   body:Object.entries(PLACES).filter(([,p])=>p.cat==='attack').map(([id,p])=>
+     `<a class="card layer" style="background:${p.color}" href="#place-${id}"><span class="grow"><b>${p.name}</b><small>${p.hint}</small></span>${progress(id)}<span class="go">›</span></a>`).join('')
+     +`<p class="foot" style="opacity:.6">試作では、①のTCPとつながる要素だけを入れています</p>`};
+}
+function place(p){
+  const P=PLACES[p],c=P.cat,list=NODES.filter(n=>n.place===p);
+  const mark=n=>done[n.id]?'<span class="done-mark">✓ 理解</span>':'';
+  const main=list.filter(n=>n.role==='main').map(n=>card('node-'+n.id,n.label,n.sub,mark(n))).join('');
+  const mech=list.filter(n=>n.role==='mech').map(n=>card('node-'+n.id,n.label,'',mark(n),'small-card')).join('');
+  const more=list.filter(n=>n.role==='more');
+  return{head:crumbs([[CATS[c].name,c==='infra'?'home':'attack'],['','']])+`<h1>${P.name}</h1><p class="lead">${P.hint}</p>`,
+   body:main+(mech||more.length?`<div class="sec">この層の仕組み</div>${mech}`:'')
+     +(more.length?`<div id="more"><button class="card small-card" id="moreBtn"><span class="grow"><b>その他 ${more.length}件</b></span><span class="go">＋</span></button></div>`:''),
+   after:()=>{const b=$('moreBtn');if(b)b.onclick=()=>{$('more').innerHTML=more.map(n=>card('node-'+n.id,n.label,'',mark(n),'small-card')).join('')}}};
+}
+function node(id){
+  const n=N[id],c=catOf(id);
+  const head=crumbs([...trailOf(id),['','']])+`<h1>${n.label}</h1><p class="lead">${n.def||n.sub}</p>`;
+  if(!n.points)return{head,body:`<div class="box note">この要素の詳細は、試作では作っていません。</div>`};
+  const links=(RULES[c]||[]).flatMap(r=>r.find(id).map(([to,text])=>{
+    const href=to.startsWith('cmp:')?'compare-'+to.slice(4):'node-'+to;
+    return`<a class="card small-card" href="#${href}"><span class="grow"><span class="tag t-${r.cls}">${r.tag}</span>${text}</span><span class="go">›</span></a>`})).join('');
+  const d=n.diagram&&DIAGRAMS[n.diagram];
+  return{head,
+   body:`<div class="box"><ol>${n.points.map(p=>`<li>${p}</li>`).join('')}</ol></div>`
+     +(links?`<div class="sec">つながり</div>${links}`:'')
+     +(d?card('diagram-'+n.diagram,d.title+'を見る','しくみを図解で','','hl'):'')
+     +`<div class="row" style="margin-top:18px"><button class="btn ${done[id]?'ok':''}" id="doneBtn">${done[id]?'✓ 理解した':'理解したら押す'}</button></div>`,
+   after:()=>{$('doneBtn').onclick=()=>{done[id]=!done[id];if(!done[id])delete done[id];save();render(true)}}};
+}
+function compare(key){
+  const C=COMPARES[key];if(!C)return null;
+  return{head:crumbs([...trailOf(C.a),[L(C.a),'node-'+C.a],['','']])+`<h1>${L(C.a)} ／ ${L(C.b)}</h1><p class="lead">違いが出る観点を<span style="color:var(--acc)">黄色</span>で表示</p>`,
+   body:`<div class="box" style="padding:8px"><table><thead><tr><th>観点</th><th>${L(C.a)}</th><th>${L(C.b)}</th></tr></thead><tbody>${C.rows.map(r=>`<tr class="${r[3]?'diff':''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>
+     <div class="box"><b>覚え方のポイント</b><ul style="margin:6px 0 0;padding-left:1.2em">${C.tip.map(t=>`<li>${t}</li>`).join('')}</ul></div>`
+     +card('node-'+C.b,L(C.b)+' を見る','')};
+}
+function svgDiagram(D,cur){
+  const W=340,top=56,gap=58,H=top+D.steps.length*gap+44,n=D.actors.length;
+  const x=i=>n===1?W/2:44+i*(W-88)/(n-1);
+  const col=i=>i<cur?'#7f93bd':i===cur?'#f5c84c':'#3a4a6e';
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${D.title}"><defs>${['a','b','c'].map((k,j)=>`<marker id="ah${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${['#7f93bd','#f5c84c','#3a4a6e'][j]}"/></marker>`).join('')}</defs>`;
+  D.actors.forEach((a,i)=>{const w=n>2?86:100;s+=`<line x1="${x(i)}" y1="40" x2="${x(i)}" y2="${H-8}" stroke="#3a4a6e" stroke-dasharray="4 4"/><rect x="${x(i)-w/2}" y="6" width="${w}" height="32" rx="8" fill="#2f6fe0"/><text x="${x(i)}" y="27" fill="#fff" font-size="12.5" text-anchor="middle">${a}</text>`});
+  D.steps.forEach((st,i)=>{const y=top+i*gap+20,c=col(i),m=i<cur?'a':i===cur?'b':'c',x1=x(st.f),x2=x(st.t),mid=(x1+x2)/2,big=i===cur;
+    if(st.f===st.t){s+=`<rect x="${x1-70}" y="${y-18}" width="140" height="34" rx="8" fill="${big?'#4a3c10':'#1a2742'}" stroke="${c}" stroke-width="${big?2:1}"/><text x="${x1}" y="${y+4}" fill="${big?'#fff3c4':c}" font-size="12.5" text-anchor="middle">${st.label}</text>`;return}
+    s+=`<line x1="${x1}" y1="${y}" x2="${x2+(x2>x1?-2:2)}" y2="${y}" stroke="${c}" stroke-width="${big?3:1.6}" marker-end="url(#ah${m})"/>`;
+    s+=big?`<rect x="${mid-74}" y="${y-30}" width="148" height="24" rx="6" fill="#4a3c10" stroke="${c}"/><text x="${mid}" y="${y-13}" fill="#fff3c4" font-size="12.5" font-weight="700" text-anchor="middle">${st.label}</text>`
+      :`<text x="${mid}" y="${y-10}" fill="${c}" font-size="12" text-anchor="middle">${st.label}</text>`});
+  if(cur>=D.steps.length-1)s+=`<text x="${W/2}" y="${H-14}" fill="#7fe0a8" font-size="12.5" text-anchor="middle">${D.end}</text>`;
+  return s+'</svg>';
+}
+function diagram(key){
+  const D=DIAGRAMS[key];if(!D)return null;
+  const max=D.steps.length-1;step=Math.min(Math.max(step,0),max);
+  const st=D.steps[step],num='①②③④⑤⑥'[step];
+  return{head:crumbs([...trailOf(D.node),[L(D.node),'node-'+D.node],['','']])+`<h1>${D.title}</h1><p class="lead">ステップ ${step+1} / ${D.steps.length}</p>`,
+   body:`<div class="box" style="padding:10px">${svgDiagram(D,step)}</div><div class="box explain"><h3>${num} 何をしている？</h3>${st.text}</div>
+     <div class="row"><button class="btn" id="prev" ${step===0?'disabled':''}>‹ 前へ</button><button class="btn pri" id="next" ${step===max?'disabled':''}>次へ ›</button></div>
+     ${step===max?card('node-'+D.node,L(D.node)+' に戻る',''):''}`,
+   after:()=>{$('prev').onclick=()=>{step--;render(true)};$('next').onclick=()=>{step++;render(true)}},
+   keys:true};
+}
+const soon=c=>({head:`<h1>${CATS[c].name}</h1>`,body:`<div class="box note">この大項目は、まだ設計中です（企画書の未決事項）。</div>`});
+
+/* ===== ルーティング（#home, #place-transport, #node-tcp, #compare-tcp-udp, #diagram-handshake） ===== */
+function route(){
+  const h=location.hash.slice(1)||'home';
+  const [kind,...rest]=h.split('-'),arg=rest.join('-');
+  let v=null,tab='infra';
+  if(h==='home')v=home();
+  else if(h==='attack'){v=attackHome();tab='attack'}
+  else if(h==='crypto'||h==='grc'){v=soon(h);tab=h}
+  else if(kind==='place'&&PLACES[arg]){v=place(arg);tab=PLACES[arg].cat}
+  else if(kind==='node'&&N[arg]){v=node(arg);tab=catOf(arg)}
+  else if(kind==='compare'){v=compare(arg);tab='infra'}
+  else if(kind==='diagram'&&DIAGRAMS[arg]){v=diagram(arg);tab=catOf(DIAGRAMS[arg].node)}
+  return{h,v:v||home(),tab};
+}
+let keysOn=false;
+function render(same){
+  const h=location.hash.slice(1)||'home';
+  if(h!==lastRoute&&lastRoute&&h.startsWith('diagram-'))step=0;
+  lastRoute=h;
+  const r=route();
+  $('top').innerHTML=r.v.head;$('main').innerHTML=r.v.body;
+  $('tabs').innerHTML=Object.entries(CATS).map(([k,c])=>`<a href="#${k==='infra'?'home':k}" class="${k===r.tab?'on':''} ${k==='crypto'||k==='grc'?'off':''}">${c.tab}</a>`).join('');
+  r.v.after?.();keysOn=!!r.v.keys;
+  if(!same)window.scrollTo(0,0);
+}
+addEventListener('keydown',e=>{if(!keysOn)return;if(e.key==='ArrowRight')$('next')?.click();if(e.key==='ArrowLeft')$('prev')?.click()});
+addEventListener('hashchange',()=>render(false));
+window.claude?.hot?.snapshot?.(()=>({step}));
+render(false);
+}
+</script>
+</body>
+</html>
