@@ -61,6 +61,18 @@ nav a.off{opacity:.4}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
 .panel b{font-size:18px;margin-right:8px}.panel p{margin:6px 0 10px;font-size:15px}
 .panel .card{margin:8px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub);margin:8px 2px 0}
+.legend i{display:inline-block;font-style:normal;color:#fff;font-weight:700;font-size:10.5px;border-radius:3px;width:16px;text-align:center;margin-right:4px}
+.back{display:inline-block;color:var(--link);text-decoration:none;font-size:14px;margin-bottom:6px;min-height:32px}
+.redtag{display:inline-block;margin-top:10px;background:#5a1a24;border:1px solid #d94452;color:#ffb3bb;border-radius:8px;padding:8px 12px;text-decoration:none;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips a,.chips span{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--ink);text-decoration:none}.chips a{border-color:#3d6bb3;color:var(--link)}
+.fig{font-size:14px;color:var(--sub);margin:6px 0}.fig code,.panel code{color:#fff3c4}
+table.mini{font-size:13px;margin:6px 0}table.cmp{font-size:13px}table.cmp td{text-align:center}
+.strip{display:flex;gap:2px;margin:6px 0}.strip span{background:#24365c;border-radius:4px;padding:6px 2px;font-size:11px;text-align:center;overflow-wrap:anywhere}.strip span.on{background:#4a3c10;color:#fff3c4;outline:2px solid var(--acc)}
+.send{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:13px}.send b{border:1px solid var(--line);border-radius:6px;padding:2px 10px;color:var(--sub)}.send b.on{border-color:var(--acc);color:#fff3c4}
+.fields{display:flex;gap:3px}.fields button{font:inherit;color:#fff;background:#24365c;border:1px solid #3d5280;border-radius:6px;padding:10px 3px;min-height:64px;cursor:pointer;text-align:center}
+.fields button b{display:block;font-size:13px;overflow-wrap:anywhere}.fields button small{display:block;font-size:11px;color:var(--sub)}
+.fields button.on{background:#4a3c10;border-color:var(--acc)}
 .tabs{display:flex;gap:6px;margin:12px 0 0;background:#0b1222;border:1px solid var(--line);border-radius:12px;padding:4px}
 .tabs a{flex:1;text-align:center;padding:10px 0;border-radius:9px;color:var(--sub);text-decoration:none;font-size:15px;min-height:44px}
 .tabs a.on{background:#24477e;color:#fff;font-weight:700}
@@ -114,6 +126,22 @@ const NODES=[
  {id:'ethernet',place:'link',role:'main',label:'Ethernet',sub:'同じネットワーク内でフレームを届ける'},
  {id:'arp',place:'link',role:'main',label:'ARP',sub:'IPアドレスからMACアドレスを調べる'},
  {id:'l2sw',place:'link',role:'main',label:'L2スイッチ',sub:'MACアドレスを見て転送する'},
+ {id:'mac',place:'link',role:'main',label:'MACアドレス',sub:'隣の機器への宛先'},
+ {id:'frame',place:'link',role:'main',label:'フレーム',sub:'データを包んだもの'},
+ {id:'wlan',place:'link',role:'main',label:'無線LAN',sub:'電波で運ぶ'},
+ {id:'ap',place:'link',role:'main',label:'無線AP',sub:'無線と有線をつなぐ'},
+ {id:'vlan',place:'link',role:'main',label:'VLAN',sub:'ネットワークを分ける'},
+ {id:'pppoe',place:'link',role:'main',label:'PPPoE・IPoE',sub:'WANへつなぐ'},
+ {id:'macspoof',place:'netatk',role:'main',label:'MACアドレス偽装',sub:'他人のMACアドレスになりすます',def:'他人のMACアドレスになりすまし、MACアドレスでの許可（MACアドレスフィルタリング）をすり抜ける攻撃',
+  points:['MACアドレスは暗号化されずに流れるので、盗み見られる','多くの機器で、MACアドレスは簡単に書き換えられる','対策：MACアドレスだけに頼らず、IEEE 802.1Xなどで利用者を認証する']},
+ {id:'wlansniff',place:'netatk',role:'main',label:'無線の盗聴',sub:'電波を受信して中身を盗み見る',def:'無線LANの電波を受信して、通信の中身を盗み見る攻撃',
+  points:['電波は壁の外など、意図しない場所にも届く','暗号化なしや古いWEPでは、中身を読まれる','対策：WPA2・WPA3で暗号化する（WEPは使わない）']},
+ {id:'rogueap',place:'netatk',role:'main',label:'不正AP',sub:'正規のふりをしたAP',def:'正規のAPと同じSSIDの偽のAPを置き、つながった端末の通信を盗み見たり書き換えたりする攻撃',
+  points:['端末は、知っているSSIDに自動でつながることが多い','偽のAPは通信を中継するので、利用者は気づきにくい（中間者攻撃）','対策：IEEE 802.1Xでサーバ証明書を確かめる、無線IDSで不正なAPを見つける']},
+ {id:'vlanhop',place:'netatk',role:'main',label:'VLANホッピング',sub:'別のVLANに入り込む',def:'VLANの札を細工するなどして、入れないはずの別のVLANに通信を届ける攻撃',
+  points:['札を2枚重ねる方法（ダブルタギング）は、トランクのネイティブVLANを悪用する','スイッチの設定次第で、スイッチのふりをしてトランクを作られることもある','対策：ネイティブVLANを使っていない番号にする、使わないポートを止める、トランクの自動設定を無効にする']},
+ {id:'smurf',place:'netatk',role:'more',label:'Smurf攻撃',sub:'ブロードキャストで返事を集中させる',def:'送信元を被害者に偽ったICMPの問い合わせをブロードキャストで送り、全員の返事を被害者に集中させるDoS攻撃',
+  points:['1回の問い合わせが、ネットワークの台数ぶんの返事に増える','送信元の偽装とブロードキャストを組み合わせる','対策：ルータで外からのブロードキャストあての通信を止める']},
  {id:'arpspoof',place:'netatk',role:'main',label:'ARPスプーフィング',sub:'偽のARPの答えで通信を横取りする',def:'偽のARPの答えを返して、通信を攻撃者の機器に向けさせる攻撃',
   points:['ARPには、答えが本物かを確かめる仕組みがない','盗聴や改ざん（中間者攻撃）につながる','対策：静的なARPエントリ、ダイナミックARPインスペクション（DAI）']},
  {id:'macflood',place:'netatk',role:'main',label:'MACフラッディング',sub:'L2スイッチの表をあふれさせる',def:'偽のMACアドレスを大量に送ってL2スイッチの表をあふれさせ、フレームを全ポートに流させる攻撃',
@@ -128,7 +156,7 @@ const EDGES=[
  ['http','tcp','uses','HTTP/1.1・HTTP/2'],['http','quic','uses','HTTP/3'],['smtp','tcp','uses'],['dns','udp','uses','通常の問い合わせ'],
  ['tcp','ip','uses'],['udp','ip','uses'],['quic','udp','uses'],['ip','ethernet','uses'],
  ['tcp','udp','compares'],['synflood','tcp','targets'],['syncookie','synflood','prevents'],
- ['ack','tcp','partOf'],['window','tcp','partOf'],['arpspoof','arp','targets'],['macflood','l2sw','targets']
+ ['ack','tcp','partOf'],['window','tcp','partOf'],['arpspoof','arp','targets'],['macflood','l2sw','targets'],['macspoof','mac','targets'],['wlansniff','wlan','targets'],['rogueap','ap','targets'],['vlanhop','vlan','targets']
 ];
 const COMPARES={'tcp-udp':{a:'tcp',b:'udp',rows:[
   ['接続','事前に確立する','しない',1],['届いたかの確認','確認・再送あり','なし',1],['順番','並べ直す','保証しない',1],
@@ -176,28 +204,34 @@ const card=(href,title,sub,extra='',cls='')=>`<a class="card ${cls}" href="#${hr
 const progress=p=>{const ids=NODES.filter(n=>n.place===p&&n.points).map(n=>n.id);return ids.length?`<span class="prog">理解 ${ids.filter(i=>done[i]).length}/${ids.length}</span>`:''};
 
 /* ===== 関係マップ（第2段）：層の要素を図に置き、関係を動詞付きの矢印でつなぐ ===== */
-// t: core=中心の概念 / el=要素 / up=上の層 / dev=機器。bridge=矢印の上の札。attack=狙う場所の赤い印
+// t: core=中心 / el=要素 / up=上の層 / dev=機器 / leaf=末端 / term=用語 / sim=比較 / out=②へ。bridge=矢印の上の札。attack=赤い印
+// c: インタフェース層の5つの問い（MECE）。要素はどれか1つにだけ入る
+const CLS={A:['宛先の特定','誰に届けるか','#4c8dff'],B:['入れ物','何に包むか','#a46cff'],C:['伝送媒体・接続方式','何を通るか','#25b49a'],D:['中継','どの機器が渡すか','#e0609e'],E:['分割','どこまで届くか','#d0ae2a']};
 const MAPS={
- link:{color:'#1e4f86',H:468,zone:66,upper:'インターネット層（上の層）',
+ link:{color:'#1e4f86',H:508,zone:66,upper:'インターネット層（上の層）',legend:1,
   nodes:[
-   {id:'ipaddr',label:'IPアドレス',x:180,y:38,t:'up',desc:'インターネット層で使う宛先。実際に届けるには、対応するMACアドレスが必要。'},
-   {id:'mac',label:'MACアドレス',x:180,y:170,t:'core',desc:'NIC（ネットワークの接続口）ごとに付いた48ビットの番号。同じネットワークの中での宛先になる。'},
-   {id:'frame',label:'フレーム',x:275,y:262,t:'el',desc:'この層で運ぶデータのまとまり。宛先と送信元のMACアドレスが入る。'},
-   {id:'l2sw',label:'L2スイッチ',x:72,y:262,t:'dev',desc:'フレームの宛先MACアドレスを見て、宛先がつながるポートにだけ転送する機器。'},
-   {id:'vlan',label:'VLAN',x:72,y:380,t:'el',desc:'1台のL2スイッチを、論理的に複数のネットワークに分ける仕組み（IEEE 802.1Q）。'},
-   {id:'ethernet',label:'Ethernet',x:190,y:392,t:'el',desc:'ケーブルでフレームを運ぶ有線の規格。'},
-   {id:'wlan',label:'無線LAN',x:315,y:392,t:'el',desc:'電波でフレームを運ぶ無線の規格（IEEE 802.11）。'}],
+   {id:'ipaddr',label:'IPアドレス',x:180,y:38,t:'up',desc:'インターネット層で使う宛先。届けるには、対応するMACアドレスが必要。'},
+   {id:'mac',label:'MACアドレス',x:180,y:170,t:'core',c:'A',desc:'NICごとに付いた48ビットの番号。隣の機器への宛先になる。'},
+   {id:'frame',label:'フレーム',x:275,y:262,t:'el',c:'B',desc:'宛先と送信元のMACアドレスを付けて、データを包んだもの。'},
+   {id:'l2sw',label:'L2スイッチ',x:72,y:262,t:'dev',c:'D',desc:'宛先MACアドレスを見て、宛先のポートにだけ転送する機器。'},
+   {id:'vlan',label:'VLAN',x:72,y:372,t:'el',c:'E',desc:'1台のL2スイッチを、論理的に複数のネットワークに分ける。'},
+   {id:'ethernet',label:'Ethernet',x:190,y:384,t:'el',c:'C',desc:'ケーブルでフレームを運ぶ有線の規格。'},
+   {id:'wlan',label:'無線LAN',x:308,y:384,t:'el',c:'C',desc:'電波でフレームを運ぶ無線の規格（IEEE 802.11）。'},
+   {id:'pppoe',label:'PPPoE・IPoE',x:118,y:478,t:'el',c:'C',small:1,desc:'家や会社のネットワークを、インターネット（WAN）につなぐ方式。'},
+   {id:'sec2',label:'②へ WPA2/3・802.1X',x:284,y:478,t:'out',small:1,desc:'無線LANの暗号化（WPA2・WPA3）と、接続する人の認証（IEEE 802.1X）。'}],
   edges:[
-   {f:'ipaddr',t:'mac',verb:'調べる',bridge:{id:'arp',label:'ARP',desc:'IPアドレスから、MACアドレスを調べる。'}},
+   {f:'ipaddr',t:'mac',verb:'を調べる',bridge:{id:'arp',label:'ARP',c:'A',desc:'IPアドレスから、MACアドレスを調べる。'}},
    {f:'mac',t:'frame',verb:'宛先として入る',vx:6,vy:-4},
-   {f:'l2sw',t:'mac',verb:'見て転送',vx:8,vy:2},
+   {f:'l2sw',t:'mac',verb:'MACを見て転送',vx:8,vy:4},
    {f:'vlan',t:'l2sw',verb:'分ける',vx:8,vy:4},
    {f:'frame',t:'ethernet',verb:'運ぶ',vx:-8,vy:4,a:'end'},
    {f:'frame',t:'wlan',verb:'運ぶ',vx:8,vy:4},
-   {f:'ethernet',t:'wlan',verb:'つなぐ',curve:40,both:true,bridge:{id:'ap',label:'無線AP',desc:'無線LANの端末を、有線のEthernetにつなぐ機器。'}}],
+   {f:'ethernet',t:'wlan',verb:'でつなぐ',curve:40,both:1,dash:1,vx:0,vy:28,a:'middle',bridge:{id:'ap',label:'無線AP',c:'D',desc:'無線LANの端末を、有線のEthernetにつなぐ機器。'}},
+   {f:'ethernet',t:'pppoe',verb:'WANへつなぐ',vx:-8,vy:6,a:'end'},
+   {f:'wlan',t:'sec2',verb:'',dash:1}],
   attacks:[
-   {id:'arpspoof',x:142,y:104,on:['arp','ipaddr','mac'],lx:-14,ly:4,a:'end'},
-   {id:'macflood',x:114,y:246,on:['l2sw'],lx:-106,ly:-14,a:'start'}]},
+   {id:'arpspoof',x:146,y:104,el:'arp',on:['arp']},{id:'macspoof',at:'mac',el:'mac'},{id:'macflood',at:'l2sw',el:'l2sw'},
+   {id:'vlanhop',at:'vlan',el:'vlan'},{id:'rogueap',x:281,y:407,el:'ap',on:['ap']},{id:'wlansniff',at:'wlan',el:'wlan'}]},
  transport:{color:'#7d2f70',H:462,zone:66,upper:'アプリケーション層（上の層）',
   nodes:[
    {id:'http',label:'HTTP',x:80,y:38,t:'up',desc:'Webのデータをやりとりする。TCPを使う（HTTP/3はQUIC）。'},
@@ -222,49 +256,57 @@ const MAPS={
 };
 let sel=null;
 const tw=(t,fs)=>[...t].reduce((a,c)=>a+(c.charCodeAt(0)>255?fs:fs*.6),0);
-const KIND={sim:'似た仕組み',core:'中心の概念',el:'要素',up:'上の層',dev:'機器',bridge:'橋渡し',attack:'攻撃'};
+const KIND={cmp:'比較',sim:'比較',core:'中心',el:'要素',up:'上の層',dev:'機器',bridge:'つなぐ役',attack:'攻撃',leaf:'末端',term:'用語',out:'②へ',move:'移動'};
 const mapItems=M=>[...M.nodes,...M.edges.filter(e=>e.bridge).map(e=>({...e.bridge,t:'bridge'})),...M.attacks.map(a=>({...a,t:'attack',label:L(a.id),desc:N[a.id].def+'。'}))];
 const inMap=id=>{const p=placeOf(id);return MAPS[p]&&mapItems(MAPS[p]).some(i=>i.id===id)?p:null};
-const hrefFor=to=>to.startsWith('cmp:')?'compare-'+to.slice(4):inMap(to)?`place-${inMap(to)}-at-${to}`:'node-'+to;
+const hrefFor=to=>to.startsWith('cmp:')?'compare-'+to.slice(4):ELEMENTS[to]?`el-${to}-rel`:inMap(to)?`place-${inMap(to)}-at-${to}`:'node-'+to;
+const badge=(c,x,y)=>c?`<rect x="${x}" y="${y}" width="15" height="15" rx="3" fill="${CLS[c][2]}" pointer-events="none"/><text x="${x+7.5}" y="${y+11.5}" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle" pointer-events="none">${c}</text>`:'';
 function mapSvg(M){
   const W=360,B={};
-  M.nodes.forEach(n=>{const fs=n.t==='core'?15:13;B[n.id]={...n,fs,w:tw(n.label,fs)+(n.t==='core'?32:22),h:n.t==='core'?44:32}});
+  M.nodes.forEach(n=>{const fs=n.t==='core'?15:n.small?11:13;B[n.id]={...n,fs,w:tw(n.label,fs)+(n.t==='core'?32:n.small?16:22),h:n.t==='core'?44:n.small?26:32};const b=B[n.id];b.x=Math.min(Math.max(b.x,b.w/2+4),W-b.w/2-4)});
   // タップした要素と、直接つながるものだけを光らせる
   const R=new Set(),HL=new Set();
   if(sel){R.add(sel);M.edges.forEach((e,i)=>{if([e.f,e.t,e.bridge?.id].includes(sel)){HL.add(i);R.add(e.f);R.add(e.t);e.bridge&&R.add(e.bridge.id)}});
-    M.attacks.forEach(a=>{if(a.id===sel)a.on.forEach(o=>{R.add(o);M.edges.forEach((e,i)=>{if(e.bridge?.id===o)HL.add(i)})});if(a.on.includes(sel))R.add(a.id)})}
+    M.attacks.forEach(a=>{const on=a.on||[a.at||a.el];if(a.id===sel)on.forEach(o=>{R.add(o);M.edges.forEach((e,i)=>{if(e.bridge?.id===o)HL.add(i)})});if(on.includes(sel))R.add(a.id)})}
   const dim=id=>sel&&!R.has(id)?'dim':'';
   const clip=(b,tx,ty)=>{const dx=tx-b.x,dy=ty-b.y,k=Math.min((b.w/2+3)/Math.abs(dx||1e-9),(b.h/2+3)/Math.abs(dy||1e-9));return[b.x+dx*k,b.y+dy*k]};
   let s=`<svg viewBox="0 0 ${W} ${M.H}" role="group" aria-label="関係マップ"><defs>${[['n','#7f93bd'],['h','#f5c84c']].map(([k,c])=>`<marker id="m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')}</defs>
-    <rect data-id="" x="0" y="0" width="${W}" height="${M.H}" fill="transparent" style="cursor:default"/>
-    <rect x="0" y="0" width="${W}" height="${M.zone}" rx="12" fill="#ffffff0a" pointer-events="none"/><line x1="8" x2="${W-8}" y1="${M.zone}" y2="${M.zone}" stroke="#3a4a6e" stroke-dasharray="5 5"/>
-    <text x="10" y="16" fill="#8fa2c8" font-size="11" pointer-events="none">↑ ${M.upper}</text>`;
-  let top='';
+    <rect data-id="" x="0" y="0" width="${W}" height="${M.H}" fill="transparent" style="cursor:default"/>`
+   +(M.zone?`<rect x="0" y="0" width="${W}" height="${M.zone}" rx="12" fill="#ffffff0a" pointer-events="none"/><line x1="8" x2="${W-8}" y1="${M.zone}" y2="${M.zone}" stroke="#3a4a6e" stroke-dasharray="5 5"/>
+    <text x="10" y="16" fill="#8fa2c8" font-size="11" pointer-events="none">↑ ${M.upper}</text>`:'');
+  let top='';const mids={};
   M.edges.forEach((e,i)=>{const a=B[e.f],b=B[e.t],h=HL.has(i),c=h?'#f5c84c':'#7f93bd',mk=h?'mh':'mn',cls=sel&&!h?'dim':'';let d,mx,my;
     if(e.curve){const s0=[a.x,a.y+a.h/2+3],e0=[b.x,b.y+b.h/2+3],c0=[(a.x+b.x)/2,Math.max(a.y,b.y)+a.h/2+e.curve];d=`M${s0}Q${c0} ${e0}`;mx=.25*s0[0]+.5*c0[0]+.25*e0[0];my=.25*s0[1]+.5*c0[1]+.25*e0[1]}
     else{const p0=clip(a,b.x,b.y),p1=clip(b,a.x,a.y);d=`M${p0}L${p1}`;mx=(p0[0]+p1[0])/2;my=(p0[1]+p1[1])/2}
+    mids[e.f+'>'+e.t]=mids[e.t+'>'+e.f]=[mx,my];
     s+=`<path class="${cls}" d="${d}" fill="none" stroke="${c}" stroke-width="${h?2.6:1.5}" ${e.dash?'stroke-dasharray="5 4"':''} marker-end="url(#${mk})" ${e.both?`marker-start="url(#${mk})"`:''}/>`;
     let vx=e.vx??8,vy=e.vy??4,an=e.a||'start';
     if(e.bridge){const g=e.bridge,bw=tw(g.label,12)+16,on=sel===g.id;if(e.vx==null)vx=bw/2+6;
-      top+=`<g data-id="${g.id}" tabindex="0" role="button" aria-label="${g.label}" class="${dim(g.id)}"><rect x="${mx-bw/2}" y="${my-12}" width="${bw}" height="24" rx="5" fill="#0f7a7a" stroke="${on?'#f5c84c':'#5fd0c8'}" stroke-width="${on?3:1}"/><text x="${mx}" y="${my+4.5}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${g.label}</text></g>`}
-    top+=`<text class="${cls}" x="${mx+vx}" y="${my+vy}" fill="${h?'#f5c84c':'#c3cfe8'}" font-size="12" text-anchor="${an}" pointer-events="none">${e.verb}</text>`});
+      top+=`<g data-id="${g.id}" tabindex="0" role="button" aria-label="${g.label}" class="${dim(g.id)}"><rect x="${mx-bw/2}" y="${my-12}" width="${bw}" height="24" rx="5" fill="#c46a14" stroke="${on?'#f5c84c':'#ffb066'}" stroke-width="${on?3:1}"/><text x="${mx}" y="${my+4.5}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${g.label}</text>${badge(g.c,mx-bw/2-6,my-19)}</g>`}
+    if(e.verb)top+=`<text class="${cls}" x="${mx+vx}" y="${my+vy}" fill="${h?'#f5c84c':'#c3cfe8'}" font-size="12" text-anchor="${an}" pointer-events="none" paint-order="stroke" stroke="#101a30" stroke-width="4">${e.verb}</text>`});
   s+=top;
-  Object.values(B).forEach(n=>{const on=sel===n.id,st={core:['#7d2f70','#f5c84c'],el:['#1c2a48','#4a5f92'],up:['#141e34','#6b7fa8'],dev:['#12333a','#3aa6a0'],sim:['#101a30','#5d6f96']}[n.t];
-    if(n.t==='core')st[0]=M.color;
-    s+=`<g data-id="${n.id}" tabindex="0" role="button" aria-label="${n.label}" class="${dim(n.id)}"><rect x="${n.x-n.w/2}" y="${n.y-n.h/2}" width="${n.w}" height="${n.h}" rx="${n.t==='dev'?5:n.h/2}" fill="${st[0]}" stroke="${on?'#f5c84c':st[1]}" stroke-width="${on?3:n.t==='core'?2:1.2}" ${n.t==='up'||n.t==='sim'?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+n.fs*.36}" fill="${n.t==='up'||n.t==='sim'?'#c9d5ee':'#fff'}" font-size="${n.fs}" font-weight="${n.t==='core'?700:500}" text-anchor="middle">${n.label}</text></g>`});
-  M.attacks.forEach(a=>{const on=sel===a.id;s+=`<g data-id="${a.id}" tabindex="0" role="button" aria-label="${L(a.id)}" class="${dim(a.id)}"><circle cx="${a.x}" cy="${a.y}" r="10" fill="#d94452" stroke="${on?'#f5c84c':'#ff9aa4'}" stroke-width="${on?3:1}"/><text x="${a.x}" y="${a.y+4.5}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">!</text><text x="${a.x+a.lx}" y="${a.y+a.ly}" fill="#ff8a95" font-size="11.5" text-anchor="${a.a}">${L(a.id)}</text></g>`});
+  Object.values(B).forEach(n=>{const on=sel===n.id,st={core:[M.color,'#f5c84c'],el:['#1c2a48','#4a5f92'],up:['#141e34','#6b7fa8'],dev:['#12333a','#3aa6a0'],sim:['#101a30','#8fa2c8'],leaf:['#16233d','#5a6b8f'],term:['#2a2350','#8a7ad8'],out:['#0f1b33','#5d8fd6']}[n.t];
+    const dash=['up','sim','out'].includes(n.t),sq=['dev','leaf','out'].includes(n.t);
+    s+=`<g data-id="${n.id}" tabindex="0" role="button" aria-label="${n.label}" class="${dim(n.id)}"><rect x="${n.x-n.w/2}" y="${n.y-n.h/2}" width="${n.w}" height="${n.h}" rx="${sq?5:n.h/2}" fill="${st[0]}" stroke="${on?'#f5c84c':st[1]}" stroke-width="${on?3:n.t==='core'?2:1.2}" ${dash?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+n.fs*.36}" fill="${dash?'#c9d5ee':'#fff'}" font-size="${n.fs}" font-weight="${n.t==='core'?700:500}" text-anchor="middle">${n.label}</text>${badge(n.c,n.x-n.w/2-6,n.y-n.h/2-8)}</g>`});
+  M.attacks.forEach(a=>{const on=sel===a.id;let x=a.x,y=a.y;
+    if(a.at&&B[a.at]){const b=B[a.at];x=b.x+b.w/2-2;y=b.y-b.h/2-1}
+    if(a.mid&&mids[a.mid]){[x,y]=mids[a.mid];x-=16}
+    s+=`<g data-id="${a.id}" tabindex="0" role="button" aria-label="${L(a.id)}" class="${dim(a.id)}"><circle cx="${x}" cy="${y}" r="10" fill="#d94452" stroke="${on?'#f5c84c':'#ff9aa4'}" stroke-width="${on?3:1}"/><text x="${x}" y="${y+4.5}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">!</text>${a.lx!=null?`<text x="${x+a.lx}" y="${y+a.ly}" fill="#ff8a95" font-size="11.5" text-anchor="${a.a}">${L(a.id)}</text>`:''}</g>`});
   return s+'</svg>';
 }
+const legend=()=>`<div class="legend">${Object.entries(CLS).map(([k,v])=>`<span><i style="background:${v[2]}">${k}</i>${v[0]}</span>`).join('')}<span><i style="background:#d94452">!</i>攻撃</span></div>`;
 function mapPanel(M){
   const it=sel&&mapItems(M).find(i=>i.id===sel);
   if(!it)return`<p class="note" style="text-align:center;margin:12px 0">要素をタップすると、その関係だけが光ります</p>`;
   const btn=[];
-  if(ELEMENTS[it.id])btn.push(card('el-'+it.id+'-rel','開く','関係・動き・狙われ方','','hl'));
+  if(ELEMENTS[it.id])btn.push(card('el-'+it.id+'-rel','開く','関係・仕組み'+(ELEMENTS[it.id].attack?'・狙われ方':''),'','hl'));
   const dg=it.diagram||N[it.id]?.diagram;
   if(dg&&it.t!=='attack')btn.push(card('diagram-'+dg,DIAGRAMS[dg].title+'を見る','しくみを図解で','','hl'));
-  if(it.t==='attack')btn.push(card('node-'+it.id,'③ Attack & Defense で見る','しくみと対策','','hl'));
-  else if(N[it.id]?.points)btn.push(card('node-'+it.id,'要点とつながりを見る',''));
-  return`<div class="panel"><b>${it.label}</b><span class="kind" ${it.t==='attack'?'style="background:#b8323f"':it.t==='bridge'?'style="background:#0f7a7a"':''}>${KIND[it.t]}</span><p>${it.desc}</p>${btn.join('')}</div>`;
+  if(it.t==='attack'){if(ELEMENTS[it.el]?.attack)btn.push(card(`el-${it.el}-attack`,'狙われ方を見る',`${ELEMENTS[it.el].title}の動きで`,'','hl'));btn.push(card('node-'+it.id,'③で対策を見る','Attack & Defense'))}
+  else if(!ELEMENTS[it.id]&&N[it.id]?.points)btn.push(card('node-'+it.id,'要点とつながりを見る',''));
+  if(it.t==='out')btn.push(`<p class="note">② Crypto & Identity は、まだ設計中です。</p>`);
+  const kc=it.t==='attack'?'#b8323f':it.t==='bridge'?'#c46a14':it.c?CLS[it.c][2]:'';
+  return`<div class="panel"><b>${it.label}</b><span class="kind" ${kc?`style="background:${kc}"`:''}>${it.c?it.c+' '+CLS[it.c][0]:KIND[it.t]}</span><p>${it.desc}</p>${btn.join('')}</div>`;
 }
 
 /* ===== 画面 ===== */
@@ -278,88 +320,242 @@ function attackHome(){
   return{head:`<h1>Attack &amp; Defense</h1><p class="lead">${CATS.attack.lead}</p>`,
    body:Object.entries(PLACES).filter(([,p])=>p.cat==='attack').map(([id,p])=>
      `<a class="card layer" style="background:${p.color}" href="#place-${id}"><span class="grow"><b>${p.name}</b><small>${p.hint}</small></span>${progress(id)}<span class="go">›</span></a>`).join('')
-     +`<p class="foot" style="opacity:.6">試作では、①のTCPとつながる要素だけを入れています</p>`};
+     +`<p class="foot" style="opacity:.6">試作では、①のインタフェース層とTCPにつながる攻撃だけを入れています</p>`};
 }
-const mapHtml=M=>`<div class="map" id="mapbox">${mapSvg(M)}</div><div id="panel">${mapPanel(M)}</div>`;
-const mapBind=M=>{const go=id=>{sel=(id&&sel!==id)?id:null;$('mapbox').innerHTML=mapSvg(M);$('panel').innerHTML=mapPanel(M);bind()};
+// pick(id) が true を返したら、強調せずにそちらの動き（移動・タブ切り替え）を優先する
+const mapHtml=(M,P=mapPanel)=>`<div class="map" id="mapbox">${mapSvg(M)}</div>${M.legend?legend():''}<div id="panel">${P(M)}</div>`;
+const mapBind=(M,P=mapPanel,pick)=>{const go=id=>{if(id&&pick&&pick(id))return;sel=(id&&sel!==id)?id:null;$('mapbox').innerHTML=mapSvg(M);$('panel').innerHTML=P(M);bind()};
   const bind=()=>$('mapbox').querySelectorAll('[data-id]').forEach(g=>{g.onclick=()=>go(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(g.dataset.id);$('mapbox').querySelector(`[data-id="${g.dataset.id}"]`)?.focus()}}});
   bind()};
 function mapView(p){
-  const P=PLACES[p];curEl=null;
+  const P=PLACES[p];
   return{head:crumbs([[CATS.infra.name,'home'],['','']])+`<h1>${P.name}</h1><p class="lead">${P.hint}</p>`,
    body:mapHtml(MAPS[p]),after:()=>mapBind(MAPS[p])};
 }
 
-/* ===== 要素を開いた先：「関係」「動き」「狙われ方」の3タブ ===== */
-// 動き・狙われ方は同じ配置。狙われ方は「動き」のCを攻撃者Xに替えただけにして、違いを見せる
-const ARP_HOSTS=x=>[
-  {id:'A',label:'A',sub:'送りたい人 / MAC AA',x:180,y:42},
-  {id:'B',label:'B',sub:'宛先 / MAC BB',x:76,y:186},
-  x?{id:'X',label:'X 攻撃者',sub:'MAC XX',x:284,y:186,bad:1}:{id:'C',label:'C',sub:'関係ない人 / MAC CC',x:284,y:186}];
+/* ===== 要素を開いた先：「関係」「仕組み」「狙われ方」の3タブ ===== */
+// 関係タブの周りの要素は k で押したときの動きが決まる：
+//   move=移動（その要素のマップへ）/ leaf=末端（シートで終わり）/ term=用語（意味と、ほかに使われている所）/ cmp=比較（違いの表）/ out=②へ
+// 種類は要素そのものではなく「つながり方」で決まる（同じMACアドレスでも、場所によって移動にも比較にもなる）
+const mini=(cols,rows,hi)=>`<table class="mini"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${hi===i?'diff':''}">${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const strip=(parts,hi)=>`<div class="strip">${parts.map(([t,w])=>`<span style="flex:${w}" class="${t===hi?'on':''}">${t}</span>`).join('')}</div>`;
+const SEND=(one)=>`<div class="send"><b>A</b><span>→</span>${one?'<b class="on">B</b><b>C</b><b>D</b>':'<b class="on">B</b><b class="on">C</b><b class="on">D</b>'}</div>`;
+const FRAME=[['宛先MAC',1.2],['送信元MAC',1.2],['タイプ',.8],['データ',2],['FCS',.7]];
 const ELEMENTS={
- arp:{layer:'link',title:'ARP',lead:'IPアドレスから、MACアドレスを調べる',
-  rel:{color:'#0f7a7a',H:470,zone:66,upper:'インターネット層（上の層）',
-   nodes:[
-    {id:'r-ip',label:'IPアドレス',x:180,y:38,t:'up',desc:'送りたい相手のIPアドレス。これは分かっているが、MACアドレスが分からない。'},
-    {id:'r-arp',label:'ARP',x:180,y:150,t:'core',desc:'IPアドレスから、MACアドレスを調べる。'},
-    {id:'r-dns',label:'DNS',x:52,y:150,t:'sim',desc:'名前からIPアドレスを調べる。ARPと同じ「調べる」仕組み（1つ上の層どうし）。'},
-    {id:'r-bc',label:'ブロードキャスト',x:72,y:220,t:'el',desc:'同じネットワークの全員に届く送り方。問い合わせはこれで送る。'},
-    {id:'r-uc',label:'ユニキャスト',x:290,y:220,t:'el',desc:'1台だけに届く送り方。答えは、本人がこれで返す。'},
-    {id:'r-mac',label:'MACアドレス',x:180,y:330,t:'el',desc:'答えとして返ってくる、相手のMACアドレス。'},
-    {id:'r-cache',label:'ARPキャッシュ',x:180,y:430,t:'el',desc:'調べた答えをしばらく覚えておく表。次からは聞かずに使う。'}],
-   edges:[
-    {f:'r-ip',t:'r-arp',verb:'持ち主は？',vx:8,vy:4},
-    {f:'r-dns',t:'r-arp',verb:'似た仕組み',vx:0,vy:-8,a:'middle',dash:true},
-    {f:'r-arp',t:'r-bc',verb:'全員に聞く',vx:-8,vy:-6,a:'end'},
-    {f:'r-arp',t:'r-uc',verb:'本人が答える',vx:8,vy:-6},
-    {f:'r-arp',t:'r-mac',verb:'答え',vx:8,vy:-14},
-    {f:'r-mac',t:'r-cache',verb:'覚える',vx:8,vy:4}],
-   attacks:[{id:'arpspoof',x:180,y:272,on:['r-arp','r-mac'],lx:16,ly:4,a:'start'}]},
-  flow:{hosts:ARP_HOSTS(0),cacheLabel:'Aの ARPキャッシュ：Bの IP →',steps:[
-    {arrows:[['A','B','Bの持ち主は？'],['A','C','（全員に届く）']],cache:'？',text:'Aが、全員に「このIPアドレスの持ち主は？」と聞く。'},
-    {arrows:[['B','A','私です（BB）']],ignore:['C'],cache:'？',text:'Bだけが答える。Cは自分ではないので無視する。'},
-    {arrows:[],cache:'BB',hot:'cache',text:'Aは答えを覚える。次からは聞かずにBへ送れる。'}]},
+ mac:{layer:'link',c:'A',title:'MACアドレス',lead:'機器ごとの番号。隣の機器への宛先になる',
+  rel:[
+   {id:'arp',label:'ARP',k:'move',to:'arp',v:'で調べる',in:1},
+   {id:'l2sw',label:'L2スイッチ',k:'move',to:'l2sw',v:'見て転送',in:1},
+   {id:'oui',label:'メーカー番号',k:'leaf',v:'前半',desc:'前半24ビットは、メーカーごとに決まった番号（OUI）。',fig:strip([['00:1A:2B',1],['3C:4D:5E',1]],'00:1A:2B')},
+   {id:'bcaddr',label:'ブロードキャストアドレス',k:'term',v:'全部1なら',desc:'すべてのビットが1のMACアドレス。全員あてを表す。',fig:`<p class="fig"><code>FF:FF:FF:FF:FF:FF</code> → 同じネットワークの全員</p>`,used:[['ARPの問い合わせ','el-arp-rel'],['DHCPの最初の要求','']]}],
+  mech:{type:'struct',caption:'全部で48ビット（16進数で12けた）',fields:[
+   ['00:1A:2B','メーカー番号（OUI）','前半24ビット。IEEEがメーカーごとに割り当てる。',1],
+   ['3C:4D:5E','固有番号','後半24ビット。メーカーが機器ごとに重ならないように付ける。',1]]},
+  attack:{atk:'macspoof',sheet:'MACアドレス偽装：他人のMACアドレスになりすまし、MACアドレスでの許可をすり抜ける',
+   hosts:[{id:'AP',label:'AP',sub:'許可リスト：AA',x:180,y:42},{id:'A',label:'A',sub:'許可済み / MAC AA',x:76,y:186},{id:'X',label:'X 攻撃者',sub:'MAC XX',x:284,y:186,bad:1}],
+   status:'Xの接続',steps:[
+    {arrows:[['X','AP','接続したい（XX）','bad']],val:'拒否',text:'XがAPにつなごうとする。XXは許可リストにないので拒否される。'},
+    {arrows:[['A','AP','通信（AA）'],['A','X','MACが見える','ghost']],val:'拒否',text:'Xは、Aの通信からMACアドレス（AA）を盗み見る。MACアドレスは暗号化されない。'},
+    {arrows:[],subs:{X:'MAC AA（偽装）'},val:'拒否',text:'Xは、自分のMACアドレスをAAに書き換える。'},
+    {arrows:[['X','AP','接続したい（AA）','bad']],subs:{X:'MAC AA（偽装）'},val:'許可',hot:'bad',text:'APは「AAなら許可」と判断し、Xがつながってしまう。'}]}},
+ arp:{layer:'link',c:'A',title:'ARP',lead:'IPアドレスから、MACアドレスを調べる',atkMid:'mac',
+  rel:[
+   {id:'ipaddr',label:'IPアドレス',k:'move',up:1,layer:'internet',v:'持ち主は？',in:1,desc:'送りたい相手のIPアドレス。インターネット層の要素。'},
+   {id:'mac',label:'MACアドレス',k:'move',to:'mac',v:'答え'},
+   {id:'cache',label:'ARPキャッシュ',k:'leaf',v:'覚える',desc:'調べた答えをしばらく覚えておく表。覚えている間は、もう全員に聞かない。',fig:mini(['IPアドレス','MAC','残り'],[['192.168.0.2','BB','120秒'],['192.168.0.3','CC','45秒']]),atk:['書き換えられると危険','tab']},
+   {id:'bc',label:'ブロードキャスト',k:'term',v:'全員に聞く',desc:'同じネットワークの全員に届く送り方。',fig:SEND(0)+`<p class="fig">比較：ユニキャスト</p>`+SEND(1),used:[['DHCP',''],['ICMP','']],atk:['Smurf攻撃','node-smurf']},
+   {id:'uc',label:'ユニキャスト',k:'term',v:'本人が答える',desc:'1台だけに届く送り方。',fig:SEND(1)+`<p class="fig">比較：ブロードキャスト</p>`+SEND(0),used:[['ふつうの通信のほとんど','']]},
+   {id:'dns',label:'DNS',k:'cmp',v:'似た仕組み',desc:'名前からIPアドレスを調べる。ARPと同じ「調べる」仕組み。',heads:['ARP','DNS'],rows:[['調べるもの','IP → MAC','名前 → IP'],['聞き方','全員に聞く','DNSサーバに聞く'],['層','インタフェース層','アプリケーション層']]}],
+  mech:{type:'flow',hosts:[{id:'A',label:'A',sub:'送りたい人 / MAC AA',x:180,y:42},{id:'B',label:'B',sub:'宛先 / MAC BB',x:76,y:186},{id:'C',label:'C',sub:'関係ない人 / MAC CC',x:284,y:186}],
+   status:'Aの ARPキャッシュ：Bの IP →',steps:[
+    {arrows:[['A','B','Bの持ち主は？'],['A','C','（全員に届く）']],val:'MAC ？',text:'Aが、全員に「このIPアドレスの持ち主は？」と聞く。'},
+    {arrows:[['B','A','私です（BB）']],ignore:['C'],val:'MAC ？',text:'Bだけが答える。Cは自分ではないので無視する。'},
+    {arrows:[],val:'MAC BB',hot:'ok',text:'Aは答えを覚える。次からは聞かずにBへ送れる。'}]},
   attack:{atk:'arpspoof',sheet:'ARPスプーフィング：偽の答えで、Bあての通信を横取りする',
-   hosts:ARP_HOSTS(1),cacheLabel:'Aの ARPキャッシュ：Bの IP →',steps:[
-    {arrows:[['A','B','Bの持ち主は？'],['A','X','（全員に届く）']],cache:'？',text:'Aが、全員に「このIPアドレスの持ち主は？」と聞く。ここまでは同じ。'},
-    {arrows:[['X','A','私です（嘘）XX','bad']],cache:'？',text:'XがBより先に、偽の答えを返す。'},
-    {arrows:[],cache:'XX',hot:'bad',text:'Aのキャッシュが「Bの宛先 → XのMAC」になる。'},
-    {arrows:[['A','X','Bあての通信','bad'],['A','B','本来の宛先','ghost']],cache:'XX',hot:'bad',text:'AがBに送るつもりの通信は、Xに届く。'}]}}
+   hosts:[{id:'A',label:'A',sub:'送りたい人 / MAC AA',x:180,y:42},{id:'B',label:'B',sub:'宛先 / MAC BB',x:76,y:186},{id:'X',label:'X 攻撃者',sub:'MAC XX',x:284,y:186,bad:1}],
+   status:'Aの ARPキャッシュ：Bの IP →',steps:[
+    {arrows:[['A','B','Bの持ち主は？'],['A','X','（全員に届く）']],val:'MAC ？',text:'Aが、全員に「このIPアドレスの持ち主は？」と聞く。ここまでは同じ。'},
+    {arrows:[['X','A','私です（嘘）XX','bad']],val:'MAC ？',text:'XがBより先に、偽の答えを返す。'},
+    {arrows:[],val:'MAC XX',hot:'bad',text:'Aのキャッシュが「Bの宛先 → XのMAC」になる。'},
+    {arrows:[['A','X','Bあての通信','bad'],['A','B','本来の宛先','ghost']],val:'MAC XX',hot:'bad',text:'AがBに送るつもりの通信は、Xに届く。'}]}},
+ frame:{layer:'link',c:'B',title:'フレーム',lead:'宛先と送信元のMACアドレスを付けて、データを包んだもの',
+  rel:[
+   {id:'mac',label:'MACアドレス',k:'move',to:'mac',v:'宛先として入る',in:1},
+   {id:'fcs',label:'FCS',k:'leaf',v:'末尾に付く',desc:'誤りを見つける検査値。受け取った側で計算し直し、合わなければ捨てる。',fig:strip(FRAME,'FCS')},
+   {id:'mtu',label:'MTU',k:'term',v:'データの上限',desc:'1回に入れられるデータの最大の大きさ。Ethernetでは1500バイト。',fig:`<p class="fig">データ ≦ 1500バイト</p>`,used:[['IP（大きいと分割する）',''],['PPPoE（1492バイト）','el-pppoe-rel']]},
+   {id:'packet',label:'パケット',k:'cmp',v:'層ごとの呼び名',desc:'インターネット層での呼び名。同じデータを、層ごとに違う名前で呼ぶ。',heads:['フレーム','パケット'],rows:[['層','インタフェース層','インターネット層'],['宛先','MACアドレス','IPアドレス'],['届く範囲','隣の機器まで','最終的な相手まで']]},
+   {id:'vlantag',label:'VLANタグ',k:'move',to:'vlan',v:'入ることがある'}],
+  mech:{type:'struct',caption:'データ部分の最大（1500バイト）をMTUと呼ぶ',fields:[
+   ['宛先MAC','6バイト','届け先のMACアドレス。',1.2],['送信元MAC','6バイト','送った機器のMACアドレス。',1.2],['タイプ','2バイト','中身の種類（例：IPv4、IPv6、ARP）。',.8],
+   ['データ','46〜1500バイト','上の層から渡されたデータ（IPパケットなど）。',2],['FCS','4バイト','誤りを見つけるための検査値。',.7]]}},
+ ethernet:{layer:'link',c:'C',title:'Ethernet',lead:'ケーブルでフレームを運ぶ有線の規格',
+  rel:[
+   {id:'frame',label:'フレーム',k:'move',to:'frame',v:'運ぶ',in:1},
+   {id:'cable',label:'ケーブル規格',k:'leaf',v:'種類',desc:'速さとケーブルの種類で決まる規格（例：1000BASE-T）。',fig:mini(['規格','速さ'],[['1000BASE-T','1Gbps'],['10GBASE-T','10Gbps']])},
+   {id:'csmacd',label:'CSMA/CD',k:'term',v:'昔の送り方',desc:'送る前に空きを確かめ、衝突したら待って送り直す方式。いまの全二重の通信では使わない。',fig:`<p class="fig">空きを確認 → 送る → 衝突したら待って再送</p>`,used:[['ハブ（半二重）','']]},
+   {id:'wlan',label:'無線LAN',k:'cmp',to:'wlan',v:'似た仕組み',desc:'電波でフレームを運ぶ規格。',heads:['Ethernet','無線LAN'],rows:[['運ぶもの','ケーブル','電波'],['衝突への対応','CSMA/CD（検出）','CSMA/CA（回避）'],['盗聴','ケーブルに触れる必要がある','電波が届けば受信できる']]},
+   {id:'pppoe',label:'PPPoE・IPoE',k:'move',to:'pppoe',v:'WANへつなぐ'}],
+  mech:{type:'compare',caption:'数字は速さ、末尾はケーブルの種類（T＝より対線、SX＝光ファイバ）',heads:['規格','速さ','ケーブル'],rows:[
+   ['100BASE-TX','100Mbps','より対線（UTP）'],['1000BASE-T','1Gbps','UTP（カテゴリ5e以上）'],['10GBASE-T','10Gbps','UTP（カテゴリ6A以上）'],['1000BASE-SX','1Gbps','光ファイバ（マルチモード）']]}},
+ wlan:{layer:'link',c:'C',title:'無線LAN',lead:'電波でフレームを運ぶ無線の規格（IEEE 802.11）',
+  rel:[
+   {id:'ap',label:'無線AP',k:'move',to:'ap',v:'でつなぐ',in:1},
+   {id:'ssid',label:'SSID',k:'leaf',v:'名前',desc:'無線LANのネットワークの名前。隠しても、通信を見れば分かる。',fig:`<p class="fig">例：<code>Office-WiFi</code></p>`},
+   {id:'hidden',label:'隠れ端末問題',k:'leaf',v:'起きる',desc:'互いの電波が届かない端末どうしが同時に送り、APで衝突する問題。RTS/CTSで防ぐ。',fig:`<p class="fig">端末1 → AP ← 端末2（1と2は互いに見えない）</p>`},
+   {id:'csmaca',label:'CSMA/CA',k:'term',v:'送り方',desc:'送る前に空きを確かめ、さらにランダムに待ってから送る。衝突を避ける方式。',fig:`<p class="fig">空きを確認 → ランダムに待つ → 送る</p>`,used:[['無線LAN全般',''],['比較：EthernetのCSMA/CD','el-ethernet-rel']]},
+   {id:'ethernet',label:'Ethernet',k:'cmp',to:'ethernet',v:'似た仕組み',desc:'ケーブルでフレームを運ぶ規格。',heads:['無線LAN','Ethernet'],rows:[['運ぶもの','電波','ケーブル'],['衝突への対応','CSMA/CA（回避）','CSMA/CD（検出）'],['盗聴','電波が届けば受信できる','ケーブルに触れる必要がある']]},
+   {id:'sec',label:'WPA2/3・802.1X',k:'out',v:'守る',desc:'通信の暗号化（WPA2・WPA3）と、接続する人の認証（IEEE 802.1X）。'}],
+  mech:{type:'compare',caption:'2.4GHzは遠くまで届くが混みやすい。5GHzは速いが壁に弱い',heads:['呼び名','規格','周波数帯','最大'],rows:[
+   ['Wi-Fi 4','802.11n','2.4/5GHz','600Mbps'],['Wi-Fi 5','802.11ac','5GHz','6.9Gbps'],['Wi-Fi 6','802.11ax','2.4/5GHz','9.6Gbps']]},
+  attack:{atk:'wlansniff',sheet:'無線の盗聴：電波を受信して、通信の中身を盗み見る',
+   hosts:[{id:'AP',label:'AP',sub:'',x:180,y:42},{id:'A',label:'A',sub:'端末',x:76,y:186},{id:'X',label:'X 攻撃者',sub:'近くで受信',x:284,y:186,bad:1}],
+   status:'Xに見える中身',steps:[
+    {arrows:[['A','AP','電波で送る'],['A','X','周りにも届く','ghost']],val:'電波は受信できる',text:'Aの電波は、APだけでなく周りにも届く。'},
+    {arrows:[['A','X','暗号化なし','bad']],val:'パスワードも丸見え',hot:'bad',text:'暗号化していない（または古いWEP）と、Xは中身を読める。'},
+    {arrows:[['A','AP','WPA2/WPA3']],val:'暗号文（読めない）',hot:'ok',text:'WPA2・WPA3で暗号化すれば、受信されても中身は読めない。'}]}},
+ pppoe:{layer:'link',c:'C',title:'PPPoE・IPoE',lead:'家や会社のネットワークを、インターネット（WAN）につなぐ方式',
+  rel:[
+   {id:'ethernet',label:'Ethernet',k:'move',to:'ethernet',v:'の上で動く'},
+   {id:'ppp',label:'PPP',k:'term',v:'使う（PPPoE）',desc:'2点の間をつなぎ、認証してから通信を始めるプロトコル。',fig:`<p class="fig">つなぐ → 認証する → 通信する</p>`,used:[['PPPoE',''],['昔のダイヤルアップ接続','']]},
+   {id:'pppauth',label:'PPPの認証',k:'out',v:'確かめる',desc:'PAP・CHAPで、IDとパスワードを使って利用者を確かめる。'}],
+  mech:{type:'compare',caption:'いまはIPv6をIPoEで、IPv4もその上で運ぶ使い方が増えている',heads:['観点','PPPoE','IPoE'],rows:[
+   ['つなぎ方','PPPでつなぎ、IDとパスワードで認証','回線で利用者を見分け、PPPは使わない'],['混み具合','途中の装置（網終端装置）で混みやすい','混みにくい'],['主な使い方','IPv4の接続','IPv6の接続']]}},
+ l2sw:{layer:'link',c:'D',title:'L2スイッチ',lead:'宛先MACアドレスを見て、宛先のポートにだけ転送する機器',
+  rel:[
+   {id:'mac',label:'MACアドレス',k:'move',to:'mac',v:'見て転送'},
+   {id:'vlan',label:'VLAN',k:'move',to:'vlan',v:'分けられる',in:1},
+   {id:'table',label:'MACアドレステーブル',k:'leaf',v:'覚える',desc:'どのポートの先に、どのMACアドレスがあるかを覚える表。',fig:mini(['ポート','MAC'],[['1','AA'],['2','BB'],['3','CC']]),atk:['あふれさせられると危険','tab']},
+   {id:'flood',label:'フラッディング',k:'term',v:'知らない宛先は',desc:'宛先が表にないとき、受け取ったポート以外の全ポートに流すこと。',fig:SEND(0),used:[['ブロードキャストの転送','']],atk:['MACフラッディング','tab']},
+   {id:'hub',label:'ハブ',k:'cmp',v:'比べる',desc:'受け取ったフレームを、全ポートに流す機器。',heads:['ハブ','L2スイッチ'],rows:[['送り先','全ポート','宛先のポートだけ'],['見るもの','何も見ない','MACアドレス'],['盗聴','されやすい','されにくい']]},
+   {id:'l3sw',label:'L3スイッチ',k:'cmp',v:'比べる',desc:'IPアドレスも見て転送できるスイッチ。',heads:['L2スイッチ','L3スイッチ'],rows:[['見るもの','MACアドレス','IPアドレスも'],['層','インタフェース層','インターネット層'],['VLAN間の通信','できない','できる']]}],
+  mech:{type:'flow',hosts:[{id:'SW',label:'L2スイッチ',sub:'',x:180,y:46,w:120},{id:'A',label:'A',sub:'ポート1 / AA',x:62,y:190,w:104},{id:'B',label:'B',sub:'ポート2 / BB',x:180,y:190,w:104},{id:'C',label:'C',sub:'ポート3 / CC',x:298,y:190,w:104}],
+   status:'MACアドレステーブル',steps:[
+    {arrows:[['A','SW','宛先BB']],val:'AA→1',hot:'ok',text:'Aがフレームを送る。スイッチは「AAはポート1」と覚える（学習）。'},
+    {arrows:[['SW','B',''],['SW','C','全ポートへ']],val:'AA→1 / BB→？',text:'BBはまだ表にないので、A以外の全ポートに流す（フラッディング）。'},
+    {arrows:[['B','SW','返事','','r'],['SW','A','']],val:'AA→1 / BB→2',hot:'ok',text:'Bの返事で「BBはポート2」と覚え、Aのポートにだけ転送する。'},
+    {arrows:[['A','SW','宛先BB'],['SW','B','ポート2だけ','','r']],ignore:['C'],val:'AA→1 / BB→2',text:'次からは表を見て、Bのポートにだけ転送する（転送）。'}]},
+  attack:{atk:'macflood',sheet:'MACフラッディング：表をあふれさせ、通信を全ポートに流させて盗み見る',
+   hosts:[{id:'SW',label:'L2スイッチ',sub:'',x:180,y:46,w:120},{id:'A',label:'A',sub:'ポート1 / AA',x:62,y:190,w:104},{id:'B',label:'B',sub:'ポート2 / BB',x:180,y:190,w:104},{id:'X',label:'X 攻撃者',sub:'ポート3',x:298,y:190,w:104,bad:1}],
+   status:'MACアドレステーブル',steps:[
+    {arrows:[['X','SW','偽のMACを大量に','bad']],val:'満杯（偽のMACだらけ）',hot:'bad',text:'Xが、送信元MACアドレスを変えたフレームを大量に送る。表があふれる。'},
+    {arrows:[['A','SW','宛先BB']],val:'満杯',hot:'bad',text:'Aが、Bあてにフレームを送る。'},
+    {arrows:[['SW','B',''],['SW','X','全ポートへ','bad']],val:'満杯',hot:'bad',text:'表に空きがないので、スイッチは全ポートに流す。'},
+    {arrows:[['SW','X','Bあての通信','bad']],val:'満杯',hot:'bad',text:'Bあての通信がXにも届き、盗み見られる。'}]}},
+ ap:{layer:'link',c:'D',title:'無線AP',lead:'無線LANの端末を、有線のEthernetにつなぐ機器',
+  rel:[
+   {id:'wlan',label:'無線LAN',k:'move',to:'wlan',v:'電波側'},
+   {id:'ethernet',label:'Ethernet',k:'move',to:'ethernet',v:'有線側'}],
+  mech:{type:'flow',hosts:[{id:'AP',label:'無線AP',sub:'',x:180,y:46},{id:'P',label:'スマホ',sub:'無線',x:70,y:190,w:112},{id:'S',label:'サーバ',sub:'有線',x:290,y:190,w:112}],
+   status:'APがしていること',steps:[
+    {arrows:[['P','AP','電波で送る']],val:'無線を受け取る',text:'スマホが、電波でフレームをAPに送る。'},
+    {arrows:[['AP','S','有線へ転送']],val:'無線 → 有線',hot:'ok',text:'APは、受け取ったフレームを有線のネットワークへ転送する。'},
+    {arrows:[['S','AP','返事'],['AP','P','']],val:'有線 → 無線',hot:'ok',text:'返事は逆向きに、有線から電波に載せかえてスマホへ届ける。'}]},
+  attack:{atk:'rogueap',sheet:'不正AP：正規のふりをしたAPにつながせ、通信を盗み見る',
+   hosts:[{id:'AP',label:'無線AP',sub:'正規',x:180,y:46},{id:'P',label:'スマホ',sub:'無線',x:70,y:190,w:112},{id:'S',label:'サーバ',sub:'有線',x:290,y:190,w:112},{id:'X',label:'X 偽のAP',sub:'同じSSID・強い電波',x:180,y:300,w:150,bad:1}],
+   status:'スマホのつながり先',steps:[
+    {arrows:[['X','P','同じSSID','bad']],val:'正規のAP',text:'Xが、正規のAPと同じSSIDで、強い電波を出す。'},
+    {arrows:[['P','X','つながる','bad']],val:'偽のAP（X）',hot:'bad',text:'スマホは、電波の強いXに自動でつながってしまう。'},
+    {arrows:[['X','S','中継しつつ盗み見る','bad']],val:'偽のAP（X）',hot:'bad',text:'Xは通信を中継しながら、中身を盗み見たり書き換えたりする。'}]}},
+ vlan:{layer:'link',c:'E',title:'VLAN',lead:'1台のL2スイッチを、論理的に複数のネットワークに分ける',
+  rel:[
+   {id:'l2sw',label:'L2スイッチ',k:'move',to:'l2sw',v:'分ける'},
+   {id:'tag',label:'802.1Qタグ',k:'leaf',v:'付ける',desc:'フレームに入れる4バイトの札。VLANの番号（VLAN ID）が入る。',fig:strip([['宛先MAC',1.2],['送信元MAC',1.2],['タグ',.8],['タイプ',.8],['データ',1.6],['FCS',.7]],'タグ')},
+   {id:'porttag',label:'ポート/タグVLAN',k:'cmp',v:'2つの方式',desc:'VLANの決め方の違い。',heads:['ポートVLAN','タグVLAN'],rows:[['決め方','ポートごと','フレームの札で'],['1本の線で運べる数','1つ','複数'],['主な場所','端末をつなぐポート','スイッチどうしの間']]},
+   {id:'bcdom',label:'ブロードキャストドメイン',k:'term',v:'分ける',desc:'ブロードキャストが届く範囲。VLANごとに分かれる。',fig:`<p class="fig">VLAN 10の全員 ｜ VLAN 20の全員（届かない）</p>`,used:[['ARP','el-arp-rel'],['DHCP','']]},
+   {id:'l3sw',label:'L3スイッチ',k:'move',layer:'internet',v:'VLAN間をつなぐ',desc:'VLANどうしの通信を中継する。インターネット層の機器。'}],
+  mech:{type:'flow',hosts:[{id:'SW',label:'L2スイッチ',sub:'',x:180,y:46,w:120},{id:'A',label:'A',sub:'VLAN 10',x:62,y:190,w:104},{id:'B',label:'B',sub:'VLAN 10',x:180,y:190,w:104},{id:'C',label:'C',sub:'VLAN 20',x:298,y:190,w:104}],
+   status:'フレームの札',steps:[
+    {arrows:[['A','SW','全員あて']],val:'VLAN 10',hot:'ok',text:'Aが全員あてにフレームを送る。スイッチは「VLAN 10」として扱う。'},
+    {arrows:[['SW','B','VLAN 10だけ','','r']],ignore:['C'],val:'VLAN 10',text:'同じVLAN 10のBにだけ届く。VLAN 20のCには届かない。'},
+    {arrows:[],ignore:['C'],val:'10 ⇄ 20 はL3で',text:'VLAN 10と20の間の通信には、L3スイッチやルータが必要。'}]},
+  attack:{atk:'vlanhop',sheet:'VLANホッピング：札を細工して、入れないはずの別のVLANに届ける',
+   hosts:[{id:'SW',label:'L2スイッチ',sub:'先にもう1台',x:180,y:46,w:120},{id:'A',label:'A',sub:'VLAN 10',x:62,y:190,w:104},{id:'B',label:'B',sub:'VLAN 10',x:180,y:190,w:104},{id:'X',label:'X 攻撃者',sub:'VLAN 20',x:298,y:190,w:104,bad:1}],
+   status:'フレームの札',steps:[
+    {arrows:[['X','SW','札を2枚付けて送る','bad']],val:'外：20 / 内：10',hot:'bad',text:'Xが、VLANの札を2枚重ねたフレームを送る（ダブルタギング）。'},
+    {arrows:[],val:'内：10',hot:'bad',text:'スイッチは外側の札（20）だけを外して、スイッチ間の線（トランク）に流す。'},
+    {arrows:[['SW','B','VLAN 10として届く','bad','r']],val:'内：10',hot:'bad',text:'先のスイッチが内側の札（10）を読み、VLAN 10のBに届けてしまう。'}]}}
 };
-let curEl=null;
+const NEARK={move:'el',leaf:'leaf',term:'term',cmp:'sim',out:'out'};
+// 要素を中心にした関係マップを、周りの要素の数から自動で配置する
+function elMap(id){
+  const E=ELEMENTS[id],up=E.rel.filter(r=>r.up),ring=E.rel.filter(r=>!r.up),cx=180,cy=up.length?262:196,rx=118,ry=146;
+  const nodes=[{id:'c-'+id,label:E.title,x:cx,y:cy,t:'core',c:E.c}];
+  up.forEach((r,i)=>nodes.push({id:r.id,label:r.label,x:cx+(i-(up.length-1)/2)*130,y:38,t:'up',ref:r}));
+  // 真横は動詞が入らないので、上の弧と下の弧に分けて置く
+  const nt=Math.ceil(ring.length/2),arc=(k,i,lo,hi)=>k===1?(lo+hi)/2:lo+(hi-lo)*i/(k-1);
+  ring.forEach((r,i)=>{const top=i<nt,k=top?nt:ring.length-nt,j=top?i:i-nt,deg=top?arc(k,j,k>2?-152:-132,k>2?-28:-48):arc(k,j,k>2?28:48,k>2?152:132),a=deg*Math.PI/180;
+    nodes.push({id:r.id,label:r.label,x:cx+rx*Math.cos(a),y:cy+ry*Math.sin(a),t:NEARK[r.k],ref:r})});
+  const edges=E.rel.map(r=>{const e=r.in?{f:r.id,t:'c-'+id}:{f:'c-'+id,t:r.id};return{...e,verb:r.v,vx:0,vy:-5,a:'middle',dash:r.k==='cmp'||r.k==='out'}});
+  const attacks=E.attack?[E.atkMid?{id:E.attack.atk,mid:'c-'+id+'>'+E.atkMid,on:['c-'+id,E.atkMid]}:{id:E.attack.atk,at:'c-'+id,on:['c-'+id]}]:[];
+  return{color:PLACES[E.layer].color,H:cy+ry+36,zone:up.length?66:0,upper:'インターネット層（上の層）',nodes,edges,attacks};
+}
+let curEl=null,curFrom=null,fsel=null;
+const elHref=(id,tab)=>`el-${id}-${tab}${curFrom?'-from-'+curFrom:''}`;
+function elPanel(M){
+  const E=ELEMENTS[curEl],n=sel&&M.nodes.find(x=>x.id===sel);
+  if(!n)return`<p class="note" style="text-align:center;margin:12px 0">周りの要素をタップすると、種類に合わせて動きます</p>`;
+  if(n.t==='core')return`<div class="panel"><b>${E.title}</b><span class="kind" style="background:${CLS[E.c][2]}">${E.c} ${CLS[E.c][0]}</span><p>${E.lead}。</p></div>`;
+  const r=n.ref,out=[];
+  if(r.k==='leaf'&&r.fig)out.push(r.fig);
+  if(r.k==='term'){out.push(r.fig||'');out.push(`<div class="sec" style="margin-top:10px">ほかに使われている所</div><div class="chips">${r.used.map(([t,h])=>h?`<a href="#${h}">${t} ›</a>`:`<span>${t}</span>`).join('')}</div>`)}
+  if(r.k==='cmp'){out.push(`<table class="cmp"><thead><tr><th></th>${r.heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${r.rows.map(x=>`<tr class="diff">${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+    if(r.to&&ELEMENTS[r.to])out.push(card(`el-${r.to}-rel-from-${curEl}`,`${ELEMENTS[r.to].title}を開く`,'移動するかは自分で選ぶ'))}
+  if(r.k==='out')out.push(`<p class="note">② Crypto & Identity は、まだ設計中です。</p>`);
+  if(r.k==='move'&&r.layer)out.push(`<p class="note">${PLACES[r.layer].name}の要素です。試作では、まだ中身を作っていません（本来はここで層の色が切り替わります）。</p>`,card('place-'+r.layer,PLACES[r.layer].name+'を見る',''));
+  if(r.atk)out.push(`<a class="redtag" href="#${r.atk[1]==='tab'?elHref(curEl,'attack'):r.atk[1]}">! ${r.atk[0]} ›</a>`);
+  return`<div class="panel"><b>${r.label}</b><span class="kind">${KIND[r.k]}</span><p>${r.desc||''}</p>${out.join('')}</div>`;
+}
 function flowSvg(F,cur){
-  const W=360,H=330,B=Object.fromEntries(F.hosts.map(h=>[h.id,{...h,w:128,h:50}]));
+  const W=360,B=Object.fromEntries(F.hosts.map(h=>[h.id,{...h,w:h.w||128,h:50}]));
+  const st=F.steps[cur],sy=Math.max(...F.hosts.map(h=>h.y))+50,H=sy+(F.status?62:6);
   const clip=(b,tx,ty)=>{const dx=tx-b.x,dy=ty-b.y,k=Math.min((b.w/2+4)/Math.abs(dx||1e-9),(b.h/2+4)/Math.abs(dy||1e-9));return[b.x+dx*k,b.y+dy*k]};
   const C={now:'#f5c84c',bad:'#ff5d6c',past:'#4d5f88',ghost:'#6b7fa8'};
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="やりとりの再生"><defs>${Object.entries(C).map(([k,c])=>`<marker id="f${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')}</defs>`;
-  const st=F.steps[cur],arrows=[];
-  F.steps.forEach((x,i)=>{if(i<=cur)x.arrows.forEach(a=>arrows.push({a,now:i===cur}))});
-  arrows.forEach(({a,now})=>{const[f,t,label,kind]=a,b1=B[f],b2=B[t],p0=clip(b1,b2.x,b2.y),p1=clip(b2,b1.x,b1.y);
+  const arrows=[];F.steps.forEach((x,i)=>{if(i<=cur)x.arrows.forEach(a=>arrows.push({a,now:i===cur}))});
+  arrows.forEach(({a,now})=>{const[f,t,label,kind,side]=a,b1=B[f],b2=B[t],p0=clip(b1,b2.x,b2.y),p1=clip(b2,b1.x,b1.y);
     const k=!now?'past':kind==='bad'?'bad':kind==='ghost'?'ghost':'now',c=C[k],mx=(p0[0]+p1[0])/2,my=(p0[1]+p1[1])/2;
     s+=`<line x1="${p0[0]}" y1="${p0[1]}" x2="${p1[0]}" y2="${p1[1]}" stroke="${c}" stroke-width="${now?2.6:1.4}" ${kind==='ghost'?'stroke-dasharray="5 4"':''} marker-end="url(#f${k})"/>`;
-    const L=mx<W/2;if(now)s+=`<text x="${mx+(L?-10:10)}" y="${my+4}" fill="${c}" font-size="12.5" font-weight="700" text-anchor="${L?'end':'start'}" paint-order="stroke" stroke="#101a30" stroke-width="4">${label}</text>`});
-  Object.values(B).forEach(h=>{const ig=st.ignore?.includes(h.id);
-    s+=`<g opacity="${ig?.35:1}"><rect x="${h.x-h.w/2}" y="${h.y-h.h/2}" width="${h.w}" height="${h.h}" rx="10" fill="${h.bad?'#4a1620':'#1c2a48'}" stroke="${h.bad?'#ff5d6c':'#4a5f92'}" stroke-width="1.5"/><text x="${h.x}" y="${h.y-3}" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">${h.label}</text><text x="${h.x}" y="${h.y+15}" fill="#9fb0d0" font-size="10.5" text-anchor="middle">${h.sub}</text></g>`;
-    if(ig)s+=`<text x="${h.x}" y="${h.y+h.h/2+16}" fill="#9fb0d0" font-size="11.5" text-anchor="middle">無視</text>`});
-  const hot=st.hot,cc=hot==='bad'?'#ff5d6c':hot==='cache'?'#f5c84c':'#4a5f92';
-  s+=`<rect x="16" y="258" width="${W-32}" height="48" rx="10" fill="${hot==='bad'?'#4a1620':hot?'#4a3c10':'#141e34'}" stroke="${cc}" stroke-width="${hot?2:1}"/><text x="30" y="287" fill="#c9d5ee" font-size="12.5">${F.cacheLabel}</text><text x="${W-30}" y="288" fill="${hot?cc:'#9fb0d0'}" font-size="16" font-weight="700" text-anchor="end">MAC ${st.cache}</text>`;
+    const Lf=side?side==='l':mx<W/2;if(now&&label)s+=`<text x="${mx+(Lf?-8:8)}" y="${my+4}" fill="${c}" font-size="12.5" font-weight="700" text-anchor="${Lf?'end':'start'}" paint-order="stroke" stroke="#101a30" stroke-width="4">${label}</text>`});
+  Object.values(B).forEach(h=>{const ig=st.ignore?.includes(h.id),sub=st.subs?.[h.id]??h.sub;
+    s+=`<g opacity="${ig?.35:1}"><rect x="${h.x-h.w/2}" y="${h.y-h.h/2}" width="${h.w}" height="${h.h}" rx="10" fill="${h.bad?'#4a1620':'#1c2a48'}" stroke="${st.subs?.[h.id]?'#ff5d6c':h.bad?'#ff5d6c':'#4a5f92'}" stroke-width="${st.subs?.[h.id]?2.5:1.5}"/><text x="${h.x}" y="${h.y+(sub?-3:5)}" fill="#fff" font-size="14.5" font-weight="700" text-anchor="middle">${h.label}</text>${sub?`<text x="${h.x}" y="${h.y+15}" fill="${st.subs?.[h.id]?'#ff8a95':'#9fb0d0'}" font-size="10.5" text-anchor="middle">${sub}</text>`:''}</g>`;
+    if(ig)s+=`<text x="${h.x}" y="${h.y+h.h/2+15}" fill="#9fb0d0" font-size="11.5" text-anchor="middle">届かない・無視</text>`});
+  if(F.status){const hot=st.hot,cc=hot==='bad'?'#ff5d6c':hot==='ok'?'#f5c84c':'#4a5f92';
+    s+=`<rect x="16" y="${sy}" width="${W-32}" height="48" rx="10" fill="${hot==='bad'?'#4a1620':hot?'#4a3c10':'#141e34'}" stroke="${cc}" stroke-width="${hot?2:1}"/><text x="30" y="${sy+29}" fill="#c9d5ee" font-size="12.5">${F.status}</text><text x="${W-30}" y="${sy+30}" fill="${hot?cc:'#9fb0d0'}" font-size="15" font-weight="700" text-anchor="end">${st.val}</text>`}
   return s+'</svg>';
 }
-function elView(id,tab){
-  const E=ELEMENTS[id];curEl=id;
-  const tabs=[['rel','関係'],['flow','動き'],...(E.attack?[['attack','狙われ方']]:[])];
-  if(!tabs.some(t=>t[0]===tab))tab='rel';
-  const head=crumbs([[CATS.infra.name,'home'],[PLACES[E.layer].name,`place-${E.layer}-at-${id}`],['','']])+`<h1>${E.title}</h1><p class="lead">${E.lead}</p>`
-    +`<div class="tabs" role="tablist">${tabs.map(([k,t])=>`<a role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" href="#el-${id}-${k}">${t}</a>`).join('')}</div>`;
-  if(tab==='rel')return{head,body:mapHtml(E.rel),after:()=>mapBind(E.rel)};
-  const F=E[tab],max=F.steps.length-1;step=Math.min(Math.max(step,0),max);
-  const last=step===max&&tab==='attack';
-  return{head,keys:true,
-   body:`<div class="map">${flowSvg(F,step)}</div>
+function flowBody(F,isAtk){
+  const max=F.steps.length-1;step=Math.min(Math.max(step,0),max);const last=isAtk&&step===max;
+  return{keys:true,body:`<div class="map">${flowSvg(F,step)}</div>
     <div class="panel"><span class="note">ステップ ${step+1} / ${F.steps.length}</span><p style="margin-top:2px">${F.steps[step].text}</p>
      ${last?`<p style="color:#ff8a95;font-weight:700;margin:10px 0 0">${F.sheet}</p>${card('node-'+F.atk,'③で対策を見る',L(F.atk),'','hl')}`:''}</div>
     <div class="row"><button class="btn" id="prev" ${step===0?'disabled':''}>‹ 前へ</button><button class="btn pri" id="next" ${step===max?'disabled':''}>次へ ›</button></div>`,
    after:()=>{$('prev').onclick=()=>{step--;render(true)};$('next').onclick=()=>{step++;render(true)}}};
+}
+function structBody(S){
+  const f=S.fields.find(x=>x[0]===fsel);
+  return{body:`<div class="box"><div class="fields">${S.fields.map(x=>`<button class="${x[0]===fsel?'on':''}" style="flex:${x[3]}" data-f="${x[0]}"><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div><p class="note" style="margin:10px 0 0">${S.caption}</p></div>
+    <div class="panel">${f?`<b>${f[0]}</b><span class="kind">${f[1]}</span><p>${f[2]}</p>`:'<p class="note" style="margin:0">部分をタップすると、一言の説明が出ます</p>'}</div>`,
+   after:()=>document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fsel=fsel===b.dataset.f?null:b.dataset.f;render(true)})};
+}
+const compareBody=T=>({body:`<div class="box" style="padding:8px"><table class="cmp"><thead><tr>${T.heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${T.rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">${T.caption}</p>`});
+function elView(id,tab,from){
+  const E=ELEMENTS[id];curEl=id;curFrom=from&&ELEMENTS[from]?from:null;
+  const tabs=[['rel','関係'],['mech','仕組み'],...(E.attack?[['attack','狙われ方']]:[])];
+  if(!tabs.some(t=>t[0]===tab))tab='rel';
+  const P=PLACES[E.layer];
+  const head=(curFrom?`<a class="back" href="#el-${curFrom}-rel">← ${ELEMENTS[curFrom].title}に戻る</a>`:'')
+    +crumbs([[CATS.infra.name,'home'],[P.name,`place-${E.layer}-at-${id}`],['','']])
+    +`<h1>${E.title}<span class="kind" style="background:${CLS[E.c][2]};margin-left:10px">${E.c} ${CLS[E.c][0]}</span></h1><p class="lead">${E.lead}</p>`
+    +`<div class="tabs" role="tablist" style="border-color:${P.color}">${tabs.map(([k,t])=>`<a role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" href="#${elHref(id,k)}">${t}</a>`).join('')}</div>`;
+  if(tab==='rel'){const M=elMap(id);
+    return{head,body:mapHtml(M,elPanel),after:()=>mapBind(M,elPanel,pid=>{
+      if(E.attack&&pid===E.attack.atk){location.hash=elHref(id,'attack');return true}
+      const r=E.rel.find(x=>x.id===pid);
+      if(r&&r.k==='move'&&ELEMENTS[r.to]){location.hash=`el-${r.to}-rel-from-${id}`;return true}
+      return false})}}
+  if(tab==='attack')return{head,...flowBody(E.attack,true)};
+  const m=E.mech;
+  return{head,...(m.type==='flow'?flowBody(m,false):m.type==='struct'?structBody(m):compareBody(m))};
 }
 function place(p){
   if(MAPS[p])return mapView(p);
@@ -435,13 +631,14 @@ function route(){
   else if(kind==='node'&&N[arg]){v=node(arg);tab=catOf(arg)}
   else if(kind==='compare'){v=compare(arg);tab='infra'}
   else if(kind==='diagram'&&DIAGRAMS[arg]){v=diagram(arg);tab=catOf(DIAGRAMS[arg].node)}
-  else if(kind==='el'&&ELEMENTS[rest[0]]){v=elView(rest[0],rest[1]);tab='infra'}
+  else if(kind==='el'&&ELEMENTS[rest[0]]){v=elView(rest[0],rest[1],rest[2]==='from'?rest[3]:null);tab='infra'}
   return{h,v:v||home(),tab};
 }
 let keysOn=false;
 function render(same){
   const h=location.hash.slice(1)||'home';
   if(h!==lastRoute&&lastRoute&&/^(diagram|el)-/.test(h))step=0;
+  if(h!==lastRoute)fsel=null;
   if(h!==lastRoute)sel=h.includes('-at-')?h.split('-at-')[1]:null;
   lastRoute=h;
   const r=route();
