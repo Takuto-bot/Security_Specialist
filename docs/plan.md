@@ -175,6 +175,20 @@ TCP/IPの階層モデルを①の背骨（ハブ）にして、すべての知�
 ## 8. 技術メモ
 
 - 形式：スマホアプリ（iOS／Android）
-- 土台：Expo SDK 58（React Native 0.88、TypeScript）
+- 土台：Expo SDK 58（React Native 0.88、TypeScript）。Reactの書き方で iPhone・Android・Web を1つのコードで作れるため、Expoで作ることに決定
 - 導入済みのパッケージ：Expo Router（画面遷移）、react-native-svg（図の描画）、AsyncStorage（端末へのデータ保存）、react-native-web（ブラウザでの確認用）
 - アプリの機能や画面は、まだ実装していない
+- ブラウザ用のドラフト（`prototype/index.html`、ブランチ `claude/busy-wozniak-zxlm0y`）は試作品。Expoへいつ移すかは未定
+
+## 9. 作業の分担（チャット）
+
+正本はリポジトリのファイルとする。チャットどうしのメッセージでは「どのファイルが更新されたか」だけを知らせ、中身はファイルを読む。同じファイルを複数のチャットが書き換えない。
+
+| チャット | 担当 | 書き換えてよい場所 |
+|---|---|---|
+| Architecture | 何を、どういう構造で見せるか。企画、情報の設計図、枝葉の知識 | `docs/plan.md`、`docs/design/`、知識データ |
+| Application | アプリのコード全部：設計の反映、機能、装飾 | コード（`prototype/`、`src/` など） |
+| UI | 細かな表現と文言の決まり | `docs/ui/`、文言の一覧 |
+
+- 機能の追加は、ユーザーが決めてから行う
+
