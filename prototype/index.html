@@ -205,7 +205,14 @@ const progress=p=>{const ids=NODES.filter(n=>n.place===p&&n.points).map(n=>n.id)
 /* ===== 関係マップ（第2段）：層の要素を図に置き、関係を動詞付きの矢印でつなぐ ===== */
 // t: core=中心 / el=要素 / up=上の層 / dev=機器 / leaf=末端 / term=用語 / sim=比較 / out=②へ。bridge=矢印の上の札。attack=赤い印
 // c: インタフェース層の5つの問い（MECE）。要素はどれか1つにだけ入る
-const CLS={A:['宛先の特定','誰に届けるか','#4c8dff'],B:['入れ物','何に包むか','#a46cff'],C:['伝送媒体・接続方式','何を通るか','#25b49a'],D:['中継','どの機器が渡すか','#e0609e'],E:['分割','どこまで届くか','#d0ae2a']};
+const COL={A:'#4c8dff',B:'#a46cff',C:'#25b49a',D:'#e0609e',E:'#d0ae2a',F:'#ef7d3c'};
+// 分類の名前は層ごとに違う（A・B・Dはどの層も同じ問い）
+const CLSN={
+ link:{A:['宛先の特定','誰に届けるか'],B:['入れ物','何に包むか'],C:['伝送媒体・接続方式','何を通るか'],D:['中継','どの機器が渡すか'],E:['分割','どこまで届くか']},
+ internet:{A:['宛先の特定','どの機器に届けるか'],B:['入れ物','何に包んで届けるか'],C:['経路の決定','どの道を通るか'],D:['中継','どの機器が渡すか'],E:['変換','境界でアドレスをどう付け替えるか'],F:['制御・通知','届かないとき・特別な届け方']},
+ transport:{A:['宛先の特定','どのアプリに届けるか'],B:['入れ物','何に包んで届けるか'],C:['届け方の種類','確実さと速さのどちらを取るか'],D:['中継','なし（端末どうしで直接）'],E:['確実に届ける仕組み','なくさず・順番どおりに']}};
+let curLayer='link';
+const CLS=new Proxy({},{get:(_,k)=>{const n=(CLSN[curLayer]||CLSN.link)[k];return n?[n[0],n[1],COL[k]]:[k,'',COL[k]||'#666']}});
 const MAPS={
  link:{color:'#1e4f86',H:508,zone:66,upper:'インターネット層（上の層）',legend:1,
   nodes:[
@@ -228,6 +235,37 @@ const MAPS={
    {f:'ethernet',t:'wlan',verb:'でつなぐ',curve:40,both:1,dash:1,vx:0,vy:28,a:'middle',bridge:{id:'ap',label:'無線AP',c:'D',desc:'無線LANの端末を、有線のEthernetにつなぐ機器。'}},
    {f:'ethernet',t:'pppoe',verb:'WANへつなぐ',vx:-8,vy:6,a:'end'},
    {f:'wlan',t:'sec2',verb:'',dash:1}],
+  attacks:[]},
+ internet:{color:'#55309a',H:530,zone:66,upper:'トランスポート層（上の層）',low:66,lower:'インタフェース層（下の層）',legend:1,
+  nodes:[
+   {id:'tcpudp',label:'TCP・UDP',x:200,y:38,t:'up',desc:'トランスポート層。ポート番号でアプリを区別し、データをIPパケットに入れて渡す。'},
+   {id:'sec2',label:'②へ IPsec',x:318,y:126,t:'out',small:1,desc:'IPパケットを暗号化して守る仕組み（VPNで使う）。'},
+   {id:'rproto',label:'ルーティングプロトコル',x:92,y:112,t:'el',c:'C',desc:'ルータどうしで経路の情報を交換し、経路表を作る仕組み（OSPF・BGPなど）。'},
+   {id:'packet',label:'IPパケット',x:200,y:165,t:'el',c:'B',desc:'送信元と宛先のIPアドレスを付けて、データを包んだもの。'},
+   {id:'icmp',label:'ICMP',x:312,y:192,t:'el',c:'F',desc:'届かなかったことや、届くかどうかを知らせる仕組み（ping・traceroute）。'},
+   {id:'routing',label:'ルーティング',x:86,y:205,t:'el',c:'C',desc:'経路表を見て、宛先へ向かう次の転送先を選ぶ仕組み。'},
+   {id:'router',label:'ルータ',x:86,y:292,t:'dev',c:'D',desc:'宛先IPアドレスを見て、別のネットワークへパケットを転送する機器。'},
+   {id:'ipaddr',label:'IPアドレス',x:200,y:300,t:'core',c:'A',desc:'ネットワークの中で機器を表す番号。どのネットワークの、どの機器かを表す。'},
+   {id:'nat',label:'NAT・NAPT',x:312,y:258,t:'el',c:'E',desc:'ネットワークの境界で、IPアドレス（NAPTはポート番号も）を付け替える。'},
+   {id:'ipv6',label:'IPv6',x:300,y:368,t:'el',c:'A',small:1,desc:'128ビットのIPアドレス。IPv4のアドレス不足を解決する。'},
+   {id:'l3sw',label:'L3スイッチ',x:86,y:392,t:'dev',c:'D',desc:'ルータと同じくIPを見て転送する。LANの中のVLAN間をつなぐのに使う。'},
+   {id:'igmp',label:'IGMP',x:270,y:442,t:'el',c:'F',small:1,desc:'マルチキャストのグループに参加することを、ルータに知らせる仕組み。'},
+   {id:'mac',label:'MACアドレス',x:200,y:500,t:'up',desc:'インタフェース層の宛先。隣の機器までは、MACアドレスで届ける。'},
+   {id:'frame',label:'フレーム',x:312,y:500,t:'up',desc:'インタフェース層の入れ物。IPパケットはフレームに包まれて運ばれる。'}],
+  edges:[
+   {f:'tcpudp',t:'packet',verb:'データとして入る',vx:8,vy:-16},
+   {f:'ipaddr',t:'packet',verb:'宛先として入る',vx:-6,a:'end'},
+   {f:'packet',t:'frame',verb:'包まれる',via:[[350,165],[350,470]],vx:-6,vy:138,a:'end'},
+   {f:'ipaddr',t:'mac',verb:'で次の機器を調べる',bridge:{id:'arp',label:'ARP',c:'A',desc:'インタフェース層の要素。IPアドレスから、次に渡す機器のMACアドレスを調べる。'}},
+   {f:'rproto',t:'routing',verb:'経路表を作る',vx:-8,vy:4,a:'end'},
+   {f:'routing',t:'router',verb:'使う',vx:-8,vy:4,a:'end'},
+   {f:'router',t:'ipaddr',verb:'IPを見て転送',vx:-40,vy:26,a:'middle'},
+   {f:'router',t:'l3sw',verb:'同じ役割',dash:1,na:1,vx:-8,vy:4,a:'end'},
+   {f:'nat',t:'ipaddr',verb:'付け替える',vx:4,vy:18},
+   {f:'icmp',t:'packet',verb:'届かないと知らせる',vx:-30,vy:24,a:'middle'},
+   {f:'ipv6',t:'ipaddr',verb:'128ビット版',dash:1,vx:14,vy:2},
+   {f:'igmp',t:'ipaddr',verb:'グループ参加',vx:-6,vy:6,a:'end'},
+   {f:'packet',t:'sec2',verb:'',dash:1,na:1}],
   attacks:[]},
  transport:{color:'#7d2f70',H:462,zone:66,upper:'アプリケーション層（上の層）',
   nodes:[
@@ -269,13 +307,16 @@ function mapSvg(M){
   let s=`<svg viewBox="0 0 ${W} ${M.H}" role="group" aria-label="関係マップ"><defs>${[['n','#7f93bd'],['h','#f5c84c']].map(([k,c])=>`<marker id="m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')}</defs>
     <rect data-id="" x="0" y="0" width="${W}" height="${M.H}" fill="transparent" style="cursor:default"/>`
    +(M.zone?`<rect x="0" y="0" width="${W}" height="${M.zone}" rx="12" fill="#ffffff0a" pointer-events="none"/><line x1="8" x2="${W-8}" y1="${M.zone}" y2="${M.zone}" stroke="#3a4a6e" stroke-dasharray="5 5"/>
-    <text x="10" y="16" fill="#8fa2c8" font-size="11" pointer-events="none">↑ ${M.upper}</text>`:'');
+    <text x="10" y="16" fill="#8fa2c8" font-size="11" pointer-events="none">↑ ${M.upper}</text>`:'')
+   +(M.low?`<rect x="0" y="${M.H-M.low}" width="${W}" height="${M.low}" rx="12" fill="#ffffff0a" pointer-events="none"/><line x1="8" x2="${W-8}" y1="${M.H-M.low}" y2="${M.H-M.low}" stroke="#3a4a6e" stroke-dasharray="5 5"/>
+    <text x="10" y="${M.H-M.low+16}" fill="#8fa2c8" font-size="11" pointer-events="none">↓ ${M.lower}</text>`:'');
   let top='';const mids={};
   M.edges.forEach((e,i)=>{const a=B[e.f],b=B[e.t],h=HL.has(i),c=h?'#f5c84c':'#7f93bd',mk=h?'mh':'mn',cls=sel&&!h?'dim':'';let d,mx,my;
     if(e.curve){const s0=[a.x,a.y+a.h/2+3],e0=[b.x,b.y+b.h/2+3],c0=[(a.x+b.x)/2,Math.max(a.y,b.y)+a.h/2+e.curve];d=`M${s0}Q${c0} ${e0}`;mx=.25*s0[0]+.5*c0[0]+.25*e0[0];my=.25*s0[1]+.5*c0[1]+.25*e0[1]}
+    else if(e.via){const v=e.via,p0=clip(a,...v[0]),p1=clip(b,...v[v.length-1]);d=`M${p0}`+v.map(q=>`L${q}`).join('')+`L${p1}`;const q0=v[v.length-1];mx=(q0[0]+p1[0])/2;my=(q0[1]+p1[1])/2;if(v.length>1){mx=(v[v.length-2][0]+q0[0])/2;my=(v[v.length-2][1]+q0[1])/2}}
     else{const p0=clip(a,b.x,b.y),p1=clip(b,a.x,a.y);d=`M${p0}L${p1}`;mx=(p0[0]+p1[0])/2;my=(p0[1]+p1[1])/2}
     mids[e.f+'>'+e.t]=mids[e.t+'>'+e.f]=[mx,my];
-    s+=`<path class="${cls}" d="${d}" fill="none" stroke="${c}" stroke-width="${h?2.6:1.5}" ${e.dash?'stroke-dasharray="5 4"':''} marker-end="url(#${mk})" ${e.both?`marker-start="url(#${mk})"`:''}/>`;
+    s+=`<path class="${cls}" d="${d}" fill="none" stroke="${c}" stroke-width="${h?2.6:1.5}" ${e.dash?'stroke-dasharray="5 4"':''} ${e.na?'':`marker-end="url(#${mk})"`} ${e.both?`marker-start="url(#${mk})"`:''}/>`;
     let vx=e.vx??8,vy=e.vy??4,an=e.a||'start';
     if(e.bridge){const g=e.bridge,bw=tw(g.label,12)+16,on=sel===g.id;if(e.vx==null)vx=bw/2+6;
       top+=`<g data-id="${g.id}" tabindex="0" role="button" aria-label="${g.label}" class="${dim(g.id)}"><rect x="${mx-bw/2}" y="${my-12}" width="${bw}" height="24" rx="5" fill="#c46a14" stroke="${on?'#f5c84c':'#ffb066'}" stroke-width="${on?3:1}"/><text x="${mx}" y="${my+4.5}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${g.label}</text>${badge(g.c,mx-bw/2-6,my-19)}</g>`}
@@ -290,7 +331,7 @@ function mapSvg(M){
     s+=`<g data-id="${a.id}" tabindex="0" role="button" aria-label="${L(a.id)}" class="${dim(a.id)}"><circle cx="${x}" cy="${y}" r="10" fill="#d94452" stroke="${on?'#f5c84c':'#ff9aa4'}" stroke-width="${on?3:1}"/><text x="${x}" y="${y+4.5}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">!</text>${a.lx!=null?`<text x="${x+a.lx}" y="${y+a.ly}" fill="#ff8a95" font-size="11.5" text-anchor="${a.a}">${L(a.id)}</text>`:''}</g>`});
   return s+'</svg>';
 }
-const legend=()=>`<div class="legend">${Object.entries(CLS).map(([k,v])=>`<span><i style="background:${v[2]}">${k}</i>${v[0]}</span>`).join('')}</div>`;
+const legend=()=>`<div class="legend">${Object.entries(CLSN[curLayer]).map(([k,v])=>`<span><i style="background:${COL[k]}">${k}</i>${v[0]}</span>`).join('')}</div>`;
 function mapPanel(M){
   const it=sel&&mapItems(M).find(i=>i.id===sel);
   if(!it)return`<p class="note" style="text-align:center;margin:12px 0">要素をタップすると、その関係だけが光ります</p>`;
@@ -324,7 +365,7 @@ const mapBind=(M,P=mapPanel,pick)=>{const go=id=>{if(id&&pick&&pick(id))return;s
   const bind=()=>$('mapbox').querySelectorAll('[data-id]').forEach(g=>{g.onclick=()=>go(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(g.dataset.id);$('mapbox').querySelector(`[data-id="${g.dataset.id}"]`)?.focus()}}});
   bind()};
 function mapView(p){
-  const P=PLACES[p];
+  const P=PLACES[p];curLayer=p;
   return{head:crumbs([[CATS.infra.name,'home'],['','']])+`<h1>${P.name}</h1><p class="lead">${P.hint}</p>`,
    body:mapHtml(MAPS[p]),after:()=>mapBind(MAPS[p])};
 }
@@ -349,7 +390,7 @@ const ELEMENTS={
    ['3C:4D:5E','固有番号','後半24ビット。メーカーが機器ごとに重ならないように付ける。',1]]}},
  arp:{layer:'link',c:'A',title:'ARP',lead:'IPアドレスから、MACアドレスを調べる',
   rel:[
-   {id:'ipaddr',label:'IPアドレス',k:'move',up:1,layer:'internet',v:'持ち主は？',in:1,desc:'送りたい相手のIPアドレス。インターネット層の要素。'},
+   {id:'ipaddr',label:'IPアドレス',k:'move',to:'ipaddr',up:1,layer:'internet',v:'持ち主は？',in:1,desc:'送りたい相手のIPアドレス。インターネット層の要素。'},
    {id:'mac',label:'MACアドレス',k:'move',to:'mac',v:'答え'},
    {id:'cache',label:'ARPキャッシュ',k:'leaf',v:'覚える',desc:'調べた答えをしばらく覚えておく表。覚えている間は、もう全員に聞かない。',fig:mini(['IPアドレス','MAC','残り'],[['192.168.0.2','BB','120秒'],['192.168.0.3','CC','45秒']])},
    {id:'bc',label:'ブロードキャスト',k:'term',v:'全員に聞く',desc:'同じネットワークの全員に届く送り方。',fig:SEND(0)+`<p class="fig">比較：ユニキャスト</p>`+SEND(1),used:[['DHCP',''],['ICMP','']]},
@@ -425,25 +466,139 @@ const ELEMENTS={
    {id:'tag',label:'802.1Qタグ',k:'leaf',v:'付ける',desc:'フレームに入れる4バイトの札。VLANの番号（VLAN ID）が入る。',fig:strip([['宛先MAC',1.2],['送信元MAC',1.2],['タグ',.8],['タイプ',.8],['データ',1.6],['FCS',.7]],'タグ')},
    {id:'porttag',label:'ポート/タグVLAN',k:'cmp',v:'2つの方式',desc:'VLANの決め方の違い。',heads:['ポートVLAN','タグVLAN'],rows:[['決め方','ポートごと','フレームの札で'],['1本の線で運べる数','1つ','複数'],['主な場所','端末をつなぐポート','スイッチどうしの間']]},
    {id:'bcdom',label:'ブロードキャストドメイン',k:'term',v:'分ける',desc:'ブロードキャストが届く範囲。VLANごとに分かれる。',fig:`<p class="fig">VLAN 10の全員 ｜ VLAN 20の全員（届かない）</p>`,used:[['ARP','el-arp-rel'],['DHCP','']]},
-   {id:'l3sw',label:'L3スイッチ',k:'move',layer:'internet',v:'VLAN間をつなぐ',desc:'VLANどうしの通信を中継する。インターネット層の機器。'}],
+   {id:'l3sw',label:'L3スイッチ',k:'move',to:'l3sw',layer:'internet',v:'VLAN間をつなぐ',desc:'VLANどうしの通信を中継する。インターネット層の機器。'}],
   mech:{type:'flow',hosts:[{id:'SW',label:'L2スイッチ',sub:'',x:180,y:46,w:120},{id:'A',label:'A',sub:'VLAN 10',x:62,y:190,w:104},{id:'B',label:'B',sub:'VLAN 10',x:180,y:190,w:104},{id:'C',label:'C',sub:'VLAN 20',x:298,y:190,w:104}],
    status:'フレームの札',steps:[
     {arrows:[['A','SW','全員あて']],val:'VLAN 10',hot:'ok',text:'Aが全員あてにフレームを送る。スイッチは「VLAN 10」として扱う。'},
     {arrows:[['SW','B','VLAN 10だけ','','r']],ignore:['C'],val:'VLAN 10',text:'同じVLAN 10のBにだけ届く。VLAN 20のCには届かない。'},
-    {arrows:[],ignore:['C'],val:'10 ⇄ 20 はL3で',text:'VLAN 10と20の間の通信には、L3スイッチやルータが必要。'}]}}
+    {arrows:[],ignore:['C'],val:'10 ⇄ 20 はL3で',text:'VLAN 10と20の間の通信には、L3スイッチやルータが必要。'}]}},
+ ipaddr:{layer:'internet',c:'A',title:'IPアドレス',lead:'どのネットワークの、どの機器かを表す番号',
+  rel:[
+   {id:'dhcp',label:'DHCP',k:'move',up:1,layer:'app',v:'配る',in:1,desc:'機器にIPアドレスを自動で配る仕組み。アプリケーション層の要素。'},
+   {id:'mask',label:'サブネットマスク',k:'leaf',v:'区切りを決める',desc:'どこまでがネットワーク部かを表す値。1が続く部分がネットワーク部。',fig:`<p class="fig"><code>255.255.255.0</code> → 前の24ビットがネットワーク部</p>`},
+   {id:'cidr',label:'CIDR',k:'leaf',v:'短く書く',desc:'ネットワーク部の長さを「/」の後ろに書く書き方。',fig:`<p class="fig"><code>192.168.1.0/24</code> ＝ マスク 255.255.255.0</p>`},
+   {id:'priv',label:'プライベートアドレス',k:'leaf',v:'中だけで使う',desc:'組織の中だけで自由に使えるアドレス。インターネットにはそのまま出られない。',fig:mini(['範囲','例'],[['10.0.0.0/8','10.1.2.3'],['172.16.0.0/12','172.16.0.5'],['192.168.0.0/16','192.168.1.10']])},
+   {id:'nat',label:'NAT・NAPT',k:'move',to:'nat',v:'付け替える',in:1},
+   {id:'uc',label:'ユニキャスト',k:'term',small:1,v:'1台へ',desc:'1台だけに届ける送り方。',fig:SEND(1),used:[['ふつうの通信のほとんど',''],['ARPの答え','el-arp-rel']]},
+   {id:'bc',label:'ブロードキャスト',k:'term',small:1,v:'全員へ',desc:'同じネットワークの全員に届ける送り方。ホスト部がすべて1のアドレス。',fig:SEND(0),used:[['ARPの問い合わせ','el-arp-rel'],['MACアドレス（FF:FF:…）','el-mac-rel']]},
+   {id:'mc',label:'マルチキャスト',k:'term',small:1,v:'グループへ',desc:'参加したグループの機器だけに届ける送り方。',fig:`<div class="send"><b>A</b><span>→</span><b class="on">B</b><b class="on">C</b><b>D</b></div><p class="fig">参加したBとCにだけ届く</p>`,used:[['IGMP','el-igmp-rel'],['OSPF（経路の交換）','el-rproto-rel']]},
+   {id:'ac',label:'エニーキャスト',k:'term',small:1,v:'いちばん近い1台へ',desc:'同じアドレスを持つ複数の機器のうち、いちばん近い1台に届ける送り方。',fig:`<p class="fig">同じアドレスのサーバが東京と大阪 → 近いほうに届く</p>`,used:[['DNSのルートサーバ','']]},
+   {id:'mac',label:'MACアドレス',k:'cmp',to:'mac',down:1,v:'層ごとの住所',desc:'インタフェース層の宛先。IPアドレスは最終的な相手、MACアドレスは隣の機器を表す。',heads:['IPアドレス','MACアドレス'],rows:[['層','インターネット層','インタフェース層'],['表すもの','最終的な相手','隣の機器'],['長さ','32ビット（IPv4）','48ビット'],['変わるか','つなぐ場所で変わる','機器ごとにほぼ固定']]}],
+  mech:{type:'struct',caption:'サブネットマスク 255.255.255.0（/24）で、ネットワーク部とホスト部の境目を決める',fields:[
+   ['192.168.1','ネットワーク部','どのネットワークかを表す。同じネットワークの機器は、ここが同じ。',3],
+   ['10','ホスト部','そのネットワークの中の、どの機器かを表す。',1]]}},
+ ipv6:{layer:'internet',c:'A',title:'IPv6',lead:'128ビットのIPアドレス。アドレス不足を解決する',
+  rel:[
+   {id:'ipaddr',label:'IPアドレス（IPv4）',k:'cmp',to:'ipaddr',v:'128ビット版',desc:'いま広く使われている32ビットのIPアドレス。',heads:['IPv4','IPv6'],rows:[['長さ','32ビット','128ビット'],['書き方','10進数を4つ','16進数を8つ']]},
+   {id:'b128',label:'128ビット',k:'leaf',v:'長さ',desc:'16ビットずつ「:」で区切り、16進数で書く。0が続く所は「::」で省略できる。',fig:`<p class="fig"><code>2001:db8::1</code></p>`},
+   {id:'dual',label:'デュアルスタック',k:'leaf',v:'両方使う',desc:'1台の機器でIPv4とIPv6の両方を使えるようにすること。移行の間に使う。',fig:`<p class="fig">機器 ─ IPv4 ／ IPv6 の両方で通信</p>`},
+   {id:'ndp',label:'NDP',k:'cmp',to:'arp',v:'ARPの代わり',desc:'IPv6で、隣の機器のMACアドレスを調べる仕組み。ICMPv6を使う。',heads:['ARP','NDP'],rows:[['使う場面','IPv4','IPv6'],['聞き方','ブロードキャスト','マルチキャスト（ICMPv6）']]}],
+  mech:{type:'compare',caption:'IPv6はアドレスが足りなくならないので、NATがなくても全員に住所を配れる',heads:['','IPv4','IPv6'],rows:[
+   ['長さ','32ビット','128ビット'],['書き方','192.168.1.10','2001:db8::1'],['数','約43億','ほぼ無限'],['MACアドレスを調べる','ARP','NDP'],['NAT','必要なことが多い','基本は不要'],['IPsec','追加の機能','最初から想定']]}},
+ packet:{layer:'internet',c:'B',title:'IPパケット',lead:'送信元と宛先のIPアドレスを付けて、データを包んだもの',
+  rel:[
+   {id:'seg',label:'セグメント',k:'cmp',up:1,v:'データとして入る',in:1,desc:'トランスポート層での呼び名。IPパケットのデータ部分に入る。',heads:['IPパケット','セグメント'],rows:[['層','インターネット層','トランスポート層'],['宛先','IPアドレス','ポート番号']]},
+   {id:'ipaddr',label:'IPアドレス',k:'move',to:'ipaddr',v:'宛先として入る',in:1},
+   {id:'ttl',label:'TTL',k:'leaf',v:'寿命',desc:'ルータを1つ通るたびに1減る数。0になったら捨てられ、パケットが回り続けるのを防ぐ。',fig:`<p class="fig">64 → 63 → 62 … → 0 で捨てる</p>`},
+   {id:'proto',label:'プロトコル番号',k:'leaf',v:'中身の種類',desc:'データ部分に何が入っているかを表す番号。',fig:mini(['番号','中身'],[['1','ICMP'],['6','TCP'],['17','UDP']])},
+   {id:'frag',label:'フラグメント',k:'term',v:'大きいと分ける',desc:'MTUより大きいパケットを、いくつかに分けて送ること。受け取った側で元に戻す。',fig:`<p class="fig">2000バイト → 1500 ＋ 500 に分割</p>`,used:[['MTU（フレームの上限）','el-frame-rel']]},
+   {id:'ipsec',label:'②へ IPsec',k:'out',v:'暗号化',desc:'IPパケットを暗号化して守る仕組み。'},
+   {id:'frame',label:'フレーム',k:'cmp',to:'frame',down:1,v:'包まれる',desc:'インタフェース層での呼び名。IPパケットはフレームのデータ部分に入る。',heads:['IPパケット','フレーム'],rows:[['層','インターネット層','インタフェース層'],['宛先','IPアドレス','MACアドレス'],['届く範囲','最終的な相手まで','隣の機器まで']]}],
+  mech:{type:'struct',caption:'ルータは宛先IPとTTLを見て、次へ渡す',fields:[
+   ['送信元IP','4バイト','送った機器のIPアドレス。',1.2],['宛先IP','4バイト','最終的な届け先のIPアドレス。',1.2],['TTL','1バイト','あと何回ルータを通れるか。',.7],
+   ['プロトコル','1バイト','データ部分の種類（TCP＝6、UDP＝17）。',.9],['データ','残り','上の層から渡されたデータ（セグメントなど）。',1.6]]}},
+ routing:{layer:'internet',c:'C',title:'ルーティング',lead:'経路表を見て、次の転送先を選ぶ',
+  rel:[
+   {id:'rproto',label:'ルーティングプロトコル',k:'move',to:'rproto',v:'経路表を作る',in:1},
+   {id:'table',label:'経路表',k:'leaf',v:'見る',desc:'「この宛先なら、次はこのルータへ」をまとめた表。',fig:mini(['宛先','次の転送先'],[['10.0.0.0/8','R2'],['192.168.1.0/24','直接'],['0.0.0.0/0','R9（デフォルト）']])},
+   {id:'dgw',label:'デフォルトゲートウェイ',k:'term',v:'わからなければ',desc:'経路表にない宛先を、とりあえず渡す先。端末では、いちばん近いルータになる。',fig:`<p class="fig">宛先が表にない → デフォルトゲートウェイへ</p>`,used:[['端末のネットワーク設定',''],['DHCPで配られる設定','']]},
+   {id:'static',label:'静的と動的',k:'cmp',v:'作り方',desc:'経路表を人が書くか、ルータどうしが自動で作るか。',heads:['静的','動的'],rows:[['作る人','管理者が手で書く','ルーティングプロトコルで自動'],['変化への対応','手で直す','自動で切り替わる'],['向く所','小さいネットワーク','大きいネットワーク']]},
+   {id:'router',label:'ルータ',k:'move',to:'router',v:'使う'}],
+  mech:{type:'flow',hosts:[{id:'PC',label:'PC',sub:'10.1.0.5',x:150,y:34,w:150},{id:'R1',label:'R1',sub:'',x:150,y:120,w:150},{id:'R2',label:'R2',sub:'',x:150,y:206,w:150},{id:'S',label:'サーバ',sub:'10.9.0.8',x:150,y:292,w:150}],
+   status:'いま見ている経路表：',steps:[
+    {arrows:[['PC','R1','宛先 10.9.0.8','','r']],val:'PC：デフォルトはR1',text:'PCは宛先を見て、自分のネットワークの外なのでR1へ渡す。'},
+    {arrows:[['R1','R2','次はR2','','r']],val:'R1：10.9.0.0 → R2',text:'R1は経路表で宛先を探し、次の転送先R2へ渡す。'},
+    {arrows:[['R2','S','直接届く','','r']],val:'R2：10.9.0.0 → 直接',hot:'ok',text:'R2は宛先が自分の隣のネットワークだとわかり、サーバへ直接届ける。'}]}},
+ rproto:{layer:'internet',c:'C',title:'ルーティングプロトコル',lead:'ルータどうしで経路の情報を交換し、経路表を作る',
+  rel:[
+   {id:'routing',label:'ルーティング',k:'move',to:'routing',v:'経路表を作る'},
+   {id:'ospf',label:'OSPF',k:'leaf',v:'組織の中',desc:'組織の中で使う。帯域から計算したコストが最小の経路を選ぶ（リンクステート型）。',fig:`<p class="fig">コスト 10＋10 ＜ 100 → 遠回りでも速い道</p>`},
+   {id:'bgp',label:'BGP',k:'leaf',v:'組織の間',desc:'組織（AS）どうしの間で使う。インターネット全体の経路を交換する（パスベクトル型）。',fig:`<p class="fig">AS 100 ⇄ AS 200 ⇄ AS 300</p>`},
+   {id:'rip',label:'RIP',k:'leaf',v:'小さい所',desc:'通るルータの数（ホップ数）が少ない経路を選ぶ。最大15ホップまで（ディスタンスベクタ型）。',fig:`<p class="fig">ホップ数 2 ＜ 3 → 2の道</p>`},
+   {id:'as',label:'AS',k:'term',v:'単位',desc:'1つの方針で管理されるネットワークのまとまり（自律システム）。ISPや大きな組織ごとに番号を持つ。',fig:`<p class="fig">AS ＝ ISP・大企業などのまとまり</p>`,used:[['BGP（AS間の経路）','']]}],
+  mech:{type:'compare',caption:'使う範囲で、OSPF（中）とBGP（間）を分けて覚える',heads:['','OSPF','BGP','RIP'],rows:[
+   ['使う範囲','組織の中','組織の間（AS間）','組織の中（小規模）'],['経路の決め方','コスト（帯域）','経路の属性・方針','ホップ数'],['型','リンクステート','パスベクトル','ディスタンスベクタ'],['大きさ','大きくても使える','インターネット全体','15ホップまで']]}},
+ router:{layer:'internet',c:'D',title:'ルータ',lead:'宛先IPアドレスを見て、別のネットワークへ転送する機器',
+  rel:[
+   {id:'routing',label:'ルーティング',k:'move',to:'routing',v:'使う',in:1},
+   {id:'vrrp',label:'VRRP',k:'leaf',v:'2台で守る',desc:'2台のルータを1台に見せ、片方が止まったらもう片方が引き継ぐ仕組み（冗長化）。',fig:`<p class="fig">仮想IP ─ 本番R1（故障）→ 予備R2が引き継ぐ</p>`},
+   {id:'l3sw',label:'L3スイッチ',k:'cmp',to:'l3sw',v:'同じ役割',desc:'ルータと同じくIPを見て転送する機器。',heads:['ルータ','L3スイッチ'],rows:[['使う所','LANとWANの境界','LANの中'],['速さ','機能が多い分ふつう','ハードウェアで速い']]},
+   {id:'l2sw',label:'L2スイッチ',k:'cmp',to:'l2sw',down:1,v:'見る番号が違う',desc:'インタフェース層の機器。MACアドレスを見て、同じネットワークの中で転送する。',heads:['ルータ','L2スイッチ'],rows:[['見る番号','IPアドレス','MACアドレス'],['届ける範囲','別のネットワークへ','同じネットワークの中'],['層','インターネット層','インタフェース層']]}],
+  mech:{type:'flow',hosts:[{id:'A',label:'前の機器',sub:'',x:150,y:34,w:150},{id:'R',label:'ルータ',sub:'経路表',x:150,y:130,w:150},{id:'N',label:'次のルータ',sub:'',x:150,y:226,w:150}],
+   status:'パケットのTTL：',steps:[
+    {arrows:[['A','R','受け取る','','r']],val:'64',text:'パケットを受け取り、宛先IPアドレスを読む。'},
+    {arrows:[],subs:{R:'宛先 → 次はN'},val:'64',text:'経路表で宛先を探し、次に渡す相手を決める。'},
+    {arrows:[['R','N','渡す','','r']],val:'63',hot:'ok',text:'TTLを1減らして、次のルータへ渡す。0になったら捨ててICMPで知らせる。'}]}},
+ l3sw:{layer:'internet',c:'D',title:'L3スイッチ',lead:'IPを見て転送するスイッチ。LANの中のVLAN間をつなぐ',
+  rel:[
+   {id:'vlan',label:'VLAN間の通信',k:'move',to:'vlan',down:1,v:'つなぐ',desc:'インタフェース層のVLANへ移る。'},
+   {id:'router',label:'ルータ',k:'cmp',to:'router',v:'同じ役割',desc:'IPを見て、別のネットワークへ転送する機器。',heads:['L3スイッチ','ルータ'],rows:[['使う所','LANの中','LANとWANの境界'],['速さ','ハードウェアで速い','機能が多い分ふつう']]}],
+  mech:{type:'compare',caption:'どちらもIPを見て転送する。違いは「どこで使うか」',heads:['','ルータ','L3スイッチ'],rows:[
+   ['主な使い道','LANとWAN（インターネット）の境界','LANの中（VLAN間）'],['転送','ソフトウェア中心','ハードウェアで高速'],['ポートの数','少ない','多い'],['NAT・VPN','得意','苦手なことが多い']]}},
+ nat:{layer:'internet',c:'E',title:'NAT・NAPT',lead:'境界で、送信元のIPアドレスを付け替える',
+  rel:[
+   {id:'port',label:'ポート番号',k:'move',up:1,layer:'transport',v:'NAPTは番号も',desc:'アプリを区別する番号。トランスポート層の要素。'},
+   {id:'ipaddr',label:'IPアドレス',k:'move',to:'ipaddr',v:'付け替える'},
+   {id:'pg',label:'プライベートとグローバル',k:'term',v:'中と外',desc:'プライベートは組織の中だけ、グローバルはインターネットで重ならないアドレス。',fig:mini(['','使える所'],[['プライベート','組織の中だけ'],['グローバル','インターネット']]),used:[['IPアドレス','el-ipaddr-rel']]},
+   {id:'natnapt',label:'NATとNAPT',k:'cmp',v:'違い',desc:'付け替えるものが違う。',heads:['NAT','NAPT'],rows:[['付け替える','IPアドレスだけ','IPアドレスとポート番号'],['同時に出られる','グローバル1つにつき1台','グローバル1つで多数']]}],
+  mech:{type:'flow',hosts:[{id:'PC',label:'PC',sub:'192.168.0.2',x:180,y:34,w:150},{id:'R',label:'ルータ',sub:'NAPT 203.0.113.1',x:180,y:134,w:150},{id:'S',label:'サーバ',sub:'インターネット',x:180,y:234,w:150}],
+   status:'NAPTの表：',steps:[
+    {arrows:[['PC','R','.0.2:5000から','','l',-26]],val:'（空）',text:'PCが、プライベートアドレスのままルータに送る。'},
+    {arrows:[['R','S','113.1:60001から','','l',-26]],val:'.0.2:5000 ⇄ :60001',hot:'ok',text:'ルータが送信元をグローバルアドレスとポート番号に付け替え、表に覚える。'},
+    {arrows:[['S','R','113.1:60001へ','','r',26]],val:'.0.2:5000 ⇄ :60001',text:'サーバは、付け替えた後のアドレスに返事をする。'},
+    {arrows:[['R','PC','.0.2:5000へ','','r',26]],val:'.0.2:5000 ⇄ :60001',hot:'ok',text:'ルータは表を見て元に戻し、PCに届ける。'}]}},
+ icmp:{layer:'internet',c:'F',title:'ICMP',lead:'届かなかったことや、届くかどうかを知らせる',
+  rel:[
+   {id:'packet',label:'IPパケット',k:'move',to:'packet',v:'届かないと知らせる'},
+   {id:'ping',label:'ping',k:'leaf',v:'届くか確認',desc:'エコー要求を送り、エコー応答が返ってくれば相手まで届く。',fig:`<p class="fig">エコー要求 → ← エコー応答</p>`},
+   {id:'tr',label:'traceroute',k:'leaf',v:'経路を調べる',desc:'TTLを1から順に増やして送り、TTL切れを知らせてきたルータを順に並べる。',fig:`<p class="fig">TTL=1 → R1、TTL=2 → R2 …</p>`},
+   {id:'unr',label:'到達不能',k:'leaf',v:'届かない',desc:'宛先に届けられないとき、途中の機器が送り元に知らせるメッセージ。',fig:`<p class="fig">宛先ネットワークに届かない → 送り元へ通知</p>`},
+   {id:'icmp6',label:'ICMPv6',k:'cmp',v:'IPv6版',desc:'IPv6のICMP。エラー通知に加えて、NDP（MACアドレスを調べる）にも使う。',heads:['ICMP','ICMPv6'],rows:[['使う場面','IPv4','IPv6'],['MACアドレスを調べる','しない（ARPの役割）','する（NDP）']]}],
+  mech:{type:'flow',hosts:[{id:'PC',label:'PC',sub:'',x:180,y:34,w:150},{id:'R1',label:'R1',sub:'',x:180,y:120,w:150},{id:'R2',label:'R2',sub:'',x:180,y:206,w:150},{id:'S',label:'サーバ',sub:'',x:180,y:292,w:150}],
+   status:'わかったこと：',steps:[
+    {arrows:[['PC','R1','エコー要求','','l',-26],['R1','R2','','','l',-26],['R2','S','','','l',-26]],val:'―',text:'ping：PCがサーバにエコー要求を送る。'},
+    {arrows:[['S','R2','エコー応答','','r',26],['R2','R1','','','r',26],['R1','PC','','','r',26]],val:'サーバまで届く',hot:'ok',text:'サーバからエコー応答が返る。相手まで届くことがわかる。'},
+    {arrows:[['PC','R1','TTL=1','','l',-26]],val:'サーバまで届く',text:'traceroute：TTLを1にして送る。R1でTTLが0になる。'},
+    {arrows:[['R1','PC','TTL切れ','','r',26]],val:'1つ目 R1',text:'R1が「TTL切れ」をICMPで返す。1つ目のルータがわかる。'},
+    {arrows:[['PC','R1','TTL=2','','l',-26],['R1','R2','','','l',-26],['R2','R1','TTL切れ','','r',26],['R1','PC','','','r',26]],val:'R1 → R2',hot:'ok',text:'TTLを2にすると、R2が返す。これを繰り返して経路を並べる。'}]}},
+ igmp:{layer:'internet',c:'F',title:'IGMP',lead:'マルチキャストのグループに参加することを知らせる',
+  rel:[
+   {id:'ipaddr',label:'IPアドレス',k:'move',to:'ipaddr',v:'グループ参加'},
+   {id:'mc',label:'マルチキャスト',k:'term',v:'グループへ送る',desc:'参加したグループの機器だけに届ける送り方。',fig:`<div class="send"><b>A</b><span>→</span><b class="on">B</b><b class="on">C</b><b>D</b></div>`,used:[['IPアドレス（送り方の種類）','el-ipaddr-rel'],['OSPF','el-rproto-rel']]}],
+  mech:{type:'flow',hosts:[{id:'R',label:'ルータ',sub:'映像を配る',x:180,y:42},{id:'A',label:'A',sub:'見たい',x:76,y:186},{id:'B',label:'B',sub:'見ない',x:284,y:186}],
+   status:'グループの参加者：',steps:[
+    {arrows:[['A','R','参加します（IGMP）']],val:'A',text:'Aが、グループに参加することをルータに知らせる。'},
+    {arrows:[['R','A','映像']],ignore:['B'],val:'A',hot:'ok',text:'ルータは、参加したAにだけ届ける。Bには送らない。'}]}}
 };
 const NEARK={move:'el',leaf:'leaf',term:'term',cmp:'sim',out:'out'};
 // 要素を中心にした関係マップを、周りの要素の数から自動で配置する
 function elMap(id){
-  const E=ELEMENTS[id],up=E.rel.filter(r=>r.up),ring=E.rel.filter(r=>!r.up),cx=180,cy=up.length?262:196,rx=118,ry=146;
+  const E=ELEMENTS[id],up=E.rel.filter(r=>r.up),dn=E.rel.filter(r=>r.down),ring=E.rel.filter(r=>!r.up&&!r.down),cx=180,cy=up.length?262:196,rx=118,ry=146;
   const nodes=[{id:'c-'+id,label:E.title,x:cx,y:cy,t:'core',c:E.c}];
-  up.forEach((r,i)=>nodes.push({id:r.id,label:r.label,x:cx+(i-(up.length-1)/2)*130,y:38,t:'up',ref:r}));
+  up.forEach((r,i)=>nodes.push({id:r.id,label:r.label,x:cx+(i-(up.length-1)/2)*130,y:38,t:r.k==='move'?'up':NEARK[r.k],ref:r}));
+  const H=cy+ry+36+(dn.length?70:0);
+  dn.forEach((r,i)=>nodes.push({id:r.id,label:r.label,x:cx+(i-(dn.length-1)/2)*130,y:H-30,t:r.k==='move'?'up':NEARK[r.k],ref:r}));
   // 真横は動詞が入らないので、上の弧と下の弧に分けて置く
-  const nt=Math.ceil(ring.length/2),arc=(k,i,lo,hi)=>k===1?(lo+hi)/2:lo+(hi-lo)*i/(k-1);
-  ring.forEach((r,i)=>{const top=i<nt,k=top?nt:ring.length-nt,j=top?i:i-nt,deg=top?arc(k,j,k>2?-152:-132,k>2?-28:-48):arc(k,j,k>2?28:48,k>2?152:132),a=deg*Math.PI/180;
-    nodes.push({id:r.id,label:r.label,x:cx+rx*Math.cos(a),y:cy+ry*Math.sin(a),t:NEARK[r.k],ref:r})});
-  const edges=E.rel.map(r=>{const e=r.in?{f:r.id,t:'c-'+id}:{f:'c-'+id,t:r.id};return{...e,verb:r.v,vx:0,vy:-5,a:'middle',dash:r.k==='cmp'||r.k==='out'}});
-  return{color:PLACES[E.layer].color,H:cy+ry+36,zone:up.length?66:0,upper:'インターネット層（上の層）',nodes,edges,attacks:[]};
+  let nt=Math.ceil(ring.length/2);const arc0=(k,i,lo,hi)=>k===1?(lo+hi)/2:lo+(hi-lo)*i/(k-1);
+  // 上下の帯があるときは、真上・真下（帯への線が通る所）をあける
+  const arc=(k,i,lo,hi,gap,mid)=>{if(!gap)return arc0(k,i,lo,hi);const g=24,t=k===1?0:(hi-lo-2*g)*i/(k-1);let d=lo+t;if(k===1)d=mid-g-14;else if(d>mid-g)d+=2*g;return d};
+  // 小さく出す要素があるときは、ふつうの要素を上の弧、小さい要素を下の弧に置く
+  if(ring.some(r=>r.small)){const big=ring.filter(r=>!r.small),sm=ring.filter(r=>r.small);ring.splice(0,ring.length,...big,...sm);nt=big.length}
+  ring.forEach((r,i)=>{const top=i<nt,k=top?nt:ring.length-nt,j=top?i:i-nt,deg=top?arc(k,j,k>2?-156:-140,k>2?-24:-40,up.length,-90):arc(k,j,k>2?24:40,k>2?156:140,dn.length,90),a=deg*Math.PI/180;
+    nodes.push({id:r.id,label:r.label,x:cx+rx*Math.cos(a),y:cy+ry*Math.sin(a),t:NEARK[r.k],small:r.small,ref:r})});
+  const edges=E.rel.map(r=>{const e=r.in?{f:r.id,t:'c-'+id}:{f:'c-'+id,t:r.id};return{...e,verb:r.v,...(r.up||r.down?{vx:7,vy:4,a:'start'}:{vx:0,vy:-5,a:'middle'}),dash:r.k==='cmp'||r.k==='out'}});
+  const UP={link:'インターネット層',internet:'トランスポート層',transport:'アプリケーション層'},LO={internet:'インタフェース層',transport:'インターネット層'};
+  return{color:PLACES[E.layer].color,H,zone:up.length?66:0,upper:UP[E.layer]+'（上の層）',low:dn.length?66:0,lower:(LO[E.layer]||'')+'（下の層）',nodes,edges,attacks:[]};
 }
 let curEl=null,curFrom=null,fsel=null;
 const elHref=(id,tab)=>`el-${id}-${tab}${curFrom?'-from-'+curFrom:''}`;
@@ -468,9 +623,10 @@ function flowSvg(F,cur){
   const C={now:'#f5c84c',bad:'#ff5d6c',past:'#4d5f88',ghost:'#6b7fa8'};
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="やりとりの再生"><defs>${Object.entries(C).map(([k,c])=>`<marker id="f${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')}</defs>`;
   const arrows=[];F.steps.forEach((x,i)=>{if(i<=cur)x.arrows.forEach(a=>arrows.push({a,now:i===cur}))});
-  arrows.forEach(({a,now})=>{const[f,t,label,kind,side]=a,b1=B[f],b2=B[t],p0=clip(b1,b2.x,b2.y),p1=clip(b2,b1.x,b1.y);
+  arrows.forEach(({a,now})=>{const[f,t,label,kind,side,o=0]=a,b1=B[f],b2=B[t],p0=clip(b1,b2.x,b2.y),p1=clip(b2,b1.x,b1.y);if(Math.abs(b2.x-b1.x)<Math.abs(b2.y-b1.y)){p0[0]+=o;p1[0]+=o}else{p0[1]+=o;p1[1]+=o}
     const k=!now?'past':kind==='bad'?'bad':kind==='ghost'?'ghost':'now',c=C[k],mx=(p0[0]+p1[0])/2,my=(p0[1]+p1[1])/2;
     s+=`<line x1="${p0[0]}" y1="${p0[1]}" x2="${p1[0]}" y2="${p1[1]}" stroke="${c}" stroke-width="${now?2.6:1.4}" ${kind==='ghost'?'stroke-dasharray="5 4"':''} marker-end="url(#f${k})"/>`;
+    if(side==='t'||side==='b'){if(now&&label)s+=`<text x="${mx}" y="${my+(side==='t'?-8:17)}" fill="${c}" font-size="12" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#101a30" stroke-width="4">${label}</text>`;return}
     const Lf=side?side==='l':mx<W/2;if(now&&label)s+=`<text x="${mx+(Lf?-8:8)}" y="${my+4}" fill="${c}" font-size="12.5" font-weight="700" text-anchor="${Lf?'end':'start'}" paint-order="stroke" stroke="#101a30" stroke-width="4">${label}</text>`});
   Object.values(B).forEach(h=>{const ig=st.ignore?.includes(h.id),sub=st.subs?.[h.id]??h.sub;
     s+=`<g opacity="${ig?.35:1}"><rect x="${h.x-h.w/2}" y="${h.y-h.h/2}" width="${h.w}" height="${h.h}" rx="10" fill="${h.bad?'#4a1620':'#1c2a48'}" stroke="${st.subs?.[h.id]?'#ff5d6c':h.bad?'#ff5d6c':'#4a5f92'}" stroke-width="${st.subs?.[h.id]?2.5:1.5}"/><text x="${h.x}" y="${h.y+(sub?-3:5)}" fill="#fff" font-size="14.5" font-weight="700" text-anchor="middle">${h.label}</text>${sub?`<text x="${h.x}" y="${h.y+15}" fill="${st.subs?.[h.id]?'#ff8a95':'#9fb0d0'}" font-size="10.5" text-anchor="middle">${sub}</text>`:''}</g>`;
@@ -495,7 +651,7 @@ function structBody(S){
 }
 const compareBody=T=>({body:`<div class="box" style="padding:8px"><table class="cmp"><thead><tr>${T.heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${T.rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">${T.caption}</p>`});
 function elView(id,tab,from){
-  const E=ELEMENTS[id];curEl=id;curFrom=from&&ELEMENTS[from]?from:null;
+  const E=ELEMENTS[id];curEl=id;curFrom=from&&ELEMENTS[from]?from:null;curLayer=E.layer;
   const tabs=[['rel','関係'],['mech','仕組み']];
   if(!tabs.some(t=>t[0]===tab))tab='rel';
   const P=PLACES[E.layer];
@@ -506,7 +662,7 @@ function elView(id,tab,from){
   if(tab==='rel'){const M=elMap(id);
     return{head,body:mapHtml(M,elPanel),after:()=>mapBind(M,elPanel,pid=>{
       const r=E.rel.find(x=>x.id===pid);
-      if(r&&r.k==='move'&&ELEMENTS[r.to]){location.hash=`el-${r.to}-rel-from-${id}`;return true}
+      if(r&&r.k==='move'&&ELEMENTS[r.to||r.id]){r.to=r.to||r.id;location.hash=`el-${r.to}-rel-from-${id}`;return true}
       return false})}}
   const m=E.mech;
   return{head,...(m.type==='flow'?flowBody(m,false):m.type==='struct'?structBody(m):compareBody(m))};
