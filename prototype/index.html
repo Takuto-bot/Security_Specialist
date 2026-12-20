@@ -55,6 +55,13 @@ nav a{flex:1;text-align:center;padding:10px 0 14px;font-size:13px;color:var(--su
 nav a.on{color:var(--link);font-weight:700}
 nav a.off{opacity:.4}
 .foot{text-align:center;font-size:13px;color:var(--sub);margin-top:24px}
+.map{background:#101a30;border:1px solid var(--line);border-radius:16px;padding:6px;margin:12px 0 0}
+.map [data-id]{cursor:pointer}.map [data-id]:focus{outline:none}.map [data-id]:focus-visible rect,.map [data-id]:focus-visible circle{stroke:#fff;stroke-width:3}
+.map .dim{opacity:.16}.map g,.map path,.map line{transition:opacity .15s}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
+.panel b{font-size:18px;margin-right:8px}.panel p{margin:6px 0 10px;font-size:15px}
+.panel .card{margin:8px 0 0}
+.kind{font-size:12px;border-radius:6px;padding:1px 8px;color:#fff;background:#3d4f75;vertical-align:3px}
 @media(prefers-reduced-motion:no-preference){main{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 </style>
 </head>
@@ -102,6 +109,11 @@ const NODES=[
  {id:'icmp',place:'internet',role:'main',label:'ICMP',sub:'通信のエラーや到達確認を伝える'},
  {id:'ethernet',place:'link',role:'main',label:'Ethernet',sub:'同じネットワーク内でフレームを届ける'},
  {id:'arp',place:'link',role:'main',label:'ARP',sub:'IPアドレスからMACアドレスを調べる'},
+ {id:'l2sw',place:'link',role:'main',label:'L2スイッチ',sub:'MACアドレスを見て転送する'},
+ {id:'arpspoof',place:'netatk',role:'main',label:'ARPスプーフィング',sub:'偽のARPの答えで通信を横取りする',def:'偽のARPの答えを返して、通信を攻撃者の機器に向けさせる攻撃',
+  points:['ARPには、答えが本物かを確かめる仕組みがない','盗聴や改ざん（中間者攻撃）につながる','対策：静的なARPエントリ、ダイナミックARPインスペクション（DAI）']},
+ {id:'macflood',place:'netatk',role:'main',label:'MACフラッディング',sub:'L2スイッチの表をあふれさせる',def:'偽のMACアドレスを大量に送ってL2スイッチの表をあふれさせ、フレームを全ポートに流させる攻撃',
+  points:['L2スイッチが覚えられるMACアドレスの数の上限を突く','あふれると、スイッチは受け取ったフレームを全ポートに流す（盗聴できる）','対策：ポートセキュリティ（ポートごとに覚えるMACアドレスの数を制限する）']},
  {id:'synflood',place:'netatk',role:'main',label:'SYNフラッド',sub:'接続の「待ち状態」を大量に作らせる',def:'送信元を偽ったSYNを大量に送り、サーバの接続待ちの枠を埋めてサービスを止めるDoS攻撃',
   points:['3ウェイハンドシェイクの「ACK待ち」を悪用する','送信元IPアドレスを偽装するので、攻撃元を特定しにくい','待ちの枠が埋まると、正規の利用者が接続できなくなる'],diagram:'synflood'},
  {id:'syncookie',place:'netdef',role:'main',label:'SYN cookie',sub:'SYNを受けた時点では状態を保存しない',def:'SYNを受け取っても待ち状態を保存せず、接続情報をシーケンス番号に埋め込んでSYN/ACKを返す対策',
@@ -112,7 +124,7 @@ const EDGES=[
  ['http','tcp','uses','HTTP/1.1・HTTP/2'],['http','quic','uses','HTTP/3'],['smtp','tcp','uses'],['dns','udp','uses','通常の問い合わせ'],
  ['tcp','ip','uses'],['udp','ip','uses'],['quic','udp','uses'],['ip','ethernet','uses'],
  ['tcp','udp','compares'],['synflood','tcp','targets'],['syncookie','synflood','prevents'],
- ['ack','tcp','partOf'],['window','tcp','partOf']
+ ['ack','tcp','partOf'],['window','tcp','partOf'],['arpspoof','arp','targets'],['macflood','l2sw','targets']
 ];
 const COMPARES={'tcp-udp':{a:'tcp',b:'udp',rows:[
   ['接続','事前に確立する','しない',1],['届いたかの確認','確認・再送あり','なし',1],['順番','並べ直す','保証しない',1],
@@ -159,6 +171,97 @@ const trailOf=id=>{const p=placeOf(id),c=PLACES[p].cat;return[[CATS[c].name,c===
 const card=(href,title,sub,extra='',cls='')=>`<a class="card ${cls}" href="#${href}"><span class="grow"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span>${extra}<span class="go">›</span></a>`;
 const progress=p=>{const ids=NODES.filter(n=>n.place===p&&n.points).map(n=>n.id);return ids.length?`<span class="prog">理解 ${ids.filter(i=>done[i]).length}/${ids.length}</span>`:''};
 
+/* ===== 関係マップ（第2段）：層の要素を図に置き、関係を動詞付きの矢印でつなぐ ===== */
+// t: core=中心の概念 / el=要素 / up=上の層 / dev=機器。bridge=矢印の上の札。attack=狙う場所の赤い印
+const MAPS={
+ link:{color:'#1e4f86',H:468,zone:66,upper:'インターネット層（上の層）',
+  nodes:[
+   {id:'ipaddr',label:'IPアドレス',x:180,y:38,t:'up',desc:'インターネット層で使う宛先。実際に届けるには、対応するMACアドレスが必要。'},
+   {id:'mac',label:'MACアドレス',x:180,y:170,t:'core',desc:'NIC（ネットワークの接続口）ごとに付いた48ビットの番号。同じネットワークの中での宛先になる。'},
+   {id:'frame',label:'フレーム',x:275,y:262,t:'el',desc:'この層で運ぶデータのまとまり。宛先と送信元のMACアドレスが入る。'},
+   {id:'l2sw',label:'L2スイッチ',x:72,y:262,t:'dev',desc:'フレームの宛先MACアドレスを見て、宛先がつながるポートにだけ転送する機器。'},
+   {id:'vlan',label:'VLAN',x:72,y:380,t:'el',desc:'1台のL2スイッチを、論理的に複数のネットワークに分ける仕組み（IEEE 802.1Q）。'},
+   {id:'ethernet',label:'Ethernet',x:190,y:392,t:'el',desc:'ケーブルでフレームを運ぶ有線の規格。'},
+   {id:'wlan',label:'無線LAN',x:315,y:392,t:'el',desc:'電波でフレームを運ぶ無線の規格（IEEE 802.11）。'}],
+  edges:[
+   {f:'ipaddr',t:'mac',verb:'調べる',bridge:{id:'arp',label:'ARP',desc:'IPアドレスから、対応するMACアドレスを問い合わせて調べるプロトコル。'}},
+   {f:'mac',t:'frame',verb:'宛先として入る',vx:6,vy:-4},
+   {f:'l2sw',t:'mac',verb:'見て転送',vx:8,vy:2},
+   {f:'vlan',t:'l2sw',verb:'分ける',vx:8,vy:4},
+   {f:'frame',t:'ethernet',verb:'運ぶ',vx:-8,vy:4,a:'end'},
+   {f:'frame',t:'wlan',verb:'運ぶ',vx:8,vy:4},
+   {f:'ethernet',t:'wlan',verb:'つなぐ',curve:40,both:true,bridge:{id:'ap',label:'無線AP',desc:'無線LANの端末を、有線のEthernetにつなぐ機器。'}}],
+  attacks:[
+   {id:'arpspoof',x:142,y:104,on:['arp','ipaddr','mac'],lx:-14,ly:4,a:'end'},
+   {id:'macflood',x:114,y:246,on:['l2sw'],lx:-106,ly:-14,a:'start'}]},
+ transport:{color:'#7d2f70',H:462,zone:66,upper:'アプリケーション層（上の層）',
+  nodes:[
+   {id:'http',label:'HTTP',x:80,y:38,t:'up',desc:'Webのデータをやりとりする。TCPを使う（HTTP/3はQUIC）。'},
+   {id:'dns',label:'DNS',x:280,y:38,t:'up',desc:'名前からIPアドレスを調べる。主にUDPを使う。'},
+   {id:'port',label:'ポート番号',x:180,y:150,t:'core',desc:'相手の機器の中で、どのアプリに届けるかを示す番号（例：HTTP 80、DNS 53）。'},
+   {id:'tcp',label:'TCP',x:80,y:262,t:'el',desc:'コネクション型で、確実に届けるプロトコル。'},
+   {id:'udp',label:'UDP',x:280,y:262,t:'el',desc:'確認をせず、すぐ送るコネクションレス型のプロトコル。'},
+   {id:'ack',label:'再送制御',x:250,y:326,t:'el',desc:'届いたかを確認応答（ACK）で知り、届かなかったデータを送り直す仕組み。'},
+   {id:'conn',label:'コネクション',x:80,y:412,t:'el',desc:'通信の前に、相手と準備をそろえた状態。TCPはこれを作ってから送る。'},
+   {id:'quic',label:'QUIC',x:320,y:420,t:'el',desc:'UDPの上で、TCPの信頼性とTLS 1.3の暗号化をまとめて提供するプロトコル。'}],
+  edges:[
+   {f:'http',t:'tcp',verb:'使う',vx:6,vy:4},
+   {f:'dns',t:'udp',verb:'使う',vx:6,vy:4},
+   {f:'port',t:'tcp',verb:'入る',vx:-6,vy:-2,a:'end'},
+   {f:'port',t:'udp',verb:'入る',vx:6,vy:-2},
+   {f:'tcp',t:'ack',verb:'行う',vx:0,vy:-8,a:'middle'},
+   {f:'quic',t:'ack',verb:'行う',vx:-8,vy:4,a:'end'},
+   {f:'quic',t:'udp',verb:'上で動く',vx:8,vy:4},
+   {f:'tcp',t:'conn',verb:'確立する',vx:6,vy:36,bridge:{id:'hs',label:'3ウェイハンドシェイク',diagram:'handshake',desc:'SYN → SYN/ACK → ACK の3回のやりとりで、コネクションを確立する手順。'}}],
+  attacks:[
+   {id:'synflood',x:164,y:336,on:['hs','tcp','conn'],lx:-12,ly:28,a:'start'}]}
+};
+let sel=null;
+const tw=(t,fs)=>[...t].reduce((a,c)=>a+(c.charCodeAt(0)>255?fs:fs*.6),0);
+const KIND={core:'中心の概念',el:'要素',up:'上の層',dev:'機器',bridge:'橋渡し',attack:'攻撃'};
+const mapItems=M=>[...M.nodes,...M.edges.filter(e=>e.bridge).map(e=>({...e.bridge,t:'bridge'})),...M.attacks.map(a=>({...a,t:'attack',label:L(a.id),desc:N[a.id].def+'。'}))];
+const inMap=id=>{const p=placeOf(id);return MAPS[p]&&mapItems(MAPS[p]).some(i=>i.id===id)?p:null};
+const hrefFor=to=>to.startsWith('cmp:')?'compare-'+to.slice(4):inMap(to)?`place-${inMap(to)}-at-${to}`:'node-'+to;
+function mapSvg(M){
+  const W=360,B={};
+  M.nodes.forEach(n=>{const fs=n.t==='core'?15:13;B[n.id]={...n,fs,w:tw(n.label,fs)+(n.t==='core'?32:22),h:n.t==='core'?44:32}});
+  // タップした要素と、直接つながるものだけを光らせる
+  const R=new Set(),HL=new Set();
+  if(sel){R.add(sel);M.edges.forEach((e,i)=>{if([e.f,e.t,e.bridge?.id].includes(sel)){HL.add(i);R.add(e.f);R.add(e.t);e.bridge&&R.add(e.bridge.id)}});
+    M.attacks.forEach(a=>{if(a.id===sel)a.on.forEach(o=>{R.add(o);M.edges.forEach((e,i)=>{if(e.bridge?.id===o)HL.add(i)})});if(a.on.includes(sel))R.add(a.id)})}
+  const dim=id=>sel&&!R.has(id)?'dim':'';
+  const clip=(b,tx,ty)=>{const dx=tx-b.x,dy=ty-b.y,k=Math.min((b.w/2+3)/Math.abs(dx||1e-9),(b.h/2+3)/Math.abs(dy||1e-9));return[b.x+dx*k,b.y+dy*k]};
+  let s=`<svg viewBox="0 0 ${W} ${M.H}" role="group" aria-label="関係マップ"><defs>${[['n','#7f93bd'],['h','#f5c84c']].map(([k,c])=>`<marker id="m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')}</defs>
+    <rect data-id="" x="0" y="0" width="${W}" height="${M.H}" fill="transparent" style="cursor:default"/>
+    <rect x="0" y="0" width="${W}" height="${M.zone}" rx="12" fill="#ffffff0a" pointer-events="none"/><line x1="8" x2="${W-8}" y1="${M.zone}" y2="${M.zone}" stroke="#3a4a6e" stroke-dasharray="5 5"/>
+    <text x="10" y="16" fill="#8fa2c8" font-size="11" pointer-events="none">↑ ${M.upper}</text>`;
+  let top='';
+  M.edges.forEach((e,i)=>{const a=B[e.f],b=B[e.t],h=HL.has(i),c=h?'#f5c84c':'#7f93bd',mk=h?'mh':'mn',cls=sel&&!h?'dim':'';let d,mx,my;
+    if(e.curve){const s0=[a.x,a.y+a.h/2+3],e0=[b.x,b.y+b.h/2+3],c0=[(a.x+b.x)/2,Math.max(a.y,b.y)+a.h/2+e.curve];d=`M${s0}Q${c0} ${e0}`;mx=.25*s0[0]+.5*c0[0]+.25*e0[0];my=.25*s0[1]+.5*c0[1]+.25*e0[1]}
+    else{const p0=clip(a,b.x,b.y),p1=clip(b,a.x,a.y);d=`M${p0}L${p1}`;mx=(p0[0]+p1[0])/2;my=(p0[1]+p1[1])/2}
+    s+=`<path class="${cls}" d="${d}" fill="none" stroke="${c}" stroke-width="${h?2.6:1.5}" marker-end="url(#${mk})" ${e.both?`marker-start="url(#${mk})"`:''}/>`;
+    let vx=e.vx??8,vy=e.vy??4,an=e.a||'start';
+    if(e.bridge){const g=e.bridge,bw=tw(g.label,12)+16,on=sel===g.id;if(e.vx==null)vx=bw/2+6;
+      top+=`<g data-id="${g.id}" tabindex="0" role="button" aria-label="${g.label}" class="${dim(g.id)}"><rect x="${mx-bw/2}" y="${my-12}" width="${bw}" height="24" rx="5" fill="#0f7a7a" stroke="${on?'#f5c84c':'#5fd0c8'}" stroke-width="${on?3:1}"/><text x="${mx}" y="${my+4.5}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${g.label}</text></g>`}
+    top+=`<text class="${cls}" x="${mx+vx}" y="${my+vy}" fill="${h?'#f5c84c':'#c3cfe8'}" font-size="12" text-anchor="${an}" pointer-events="none">${e.verb}</text>`});
+  s+=top;
+  Object.values(B).forEach(n=>{const on=sel===n.id,st={core:['#7d2f70','#f5c84c'],el:['#1c2a48','#4a5f92'],up:['#141e34','#6b7fa8'],dev:['#12333a','#3aa6a0']}[n.t];
+    if(n.t==='core')st[0]=M.color;
+    s+=`<g data-id="${n.id}" tabindex="0" role="button" aria-label="${n.label}" class="${dim(n.id)}"><rect x="${n.x-n.w/2}" y="${n.y-n.h/2}" width="${n.w}" height="${n.h}" rx="${n.t==='dev'?5:n.h/2}" fill="${st[0]}" stroke="${on?'#f5c84c':st[1]}" stroke-width="${on?3:n.t==='core'?2:1.2}" ${n.t==='up'?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+n.fs*.36}" fill="${n.t==='up'?'#c9d5ee':'#fff'}" font-size="${n.fs}" font-weight="${n.t==='core'?700:500}" text-anchor="middle">${n.label}</text></g>`});
+  M.attacks.forEach(a=>{const on=sel===a.id;s+=`<g data-id="${a.id}" tabindex="0" role="button" aria-label="${L(a.id)}" class="${dim(a.id)}"><circle cx="${a.x}" cy="${a.y}" r="10" fill="#d94452" stroke="${on?'#f5c84c':'#ff9aa4'}" stroke-width="${on?3:1}"/><text x="${a.x}" y="${a.y+4.5}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">!</text><text x="${a.x+a.lx}" y="${a.y+a.ly}" fill="#ff8a95" font-size="11.5" text-anchor="${a.a}">${L(a.id)}</text></g>`});
+  return s+'</svg>';
+}
+function mapPanel(M){
+  const it=sel&&mapItems(M).find(i=>i.id===sel);
+  if(!it)return`<p class="note" style="text-align:center;margin:12px 0">要素をタップすると、その関係だけが光ります</p>`;
+  const btn=[];
+  const dg=it.diagram||N[it.id]?.diagram;
+  if(dg&&it.t!=='attack')btn.push(card('diagram-'+dg,DIAGRAMS[dg].title+'を見る','しくみを図解で','','hl'));
+  if(it.t==='attack')btn.push(card('node-'+it.id,'③ Attack & Defense で見る','しくみと対策','','hl'));
+  else if(N[it.id]?.points)btn.push(card('node-'+it.id,'要点とつながりを見る',''));
+  return`<div class="panel"><b>${it.label}</b><span class="kind" ${it.t==='attack'?'style="background:#b8323f"':it.t==='bridge'?'style="background:#0f7a7a"':''}>${KIND[it.t]}</span><p>${it.desc}</p>${btn.join('')}</div>`;
+}
+
 /* ===== 画面 ===== */
 function home(){
   return{head:`<h1>Network &amp; Systems</h1><p class="lead">${CATS.infra.lead}</p>`,
@@ -172,14 +275,23 @@ function attackHome(){
      `<a class="card layer" style="background:${p.color}" href="#place-${id}"><span class="grow"><b>${p.name}</b><small>${p.hint}</small></span>${progress(id)}<span class="go">›</span></a>`).join('')
      +`<p class="foot" style="opacity:.6">試作では、①のTCPとつながる要素だけを入れています</p>`};
 }
+function mapView(p){
+  const P=PLACES[p];
+  return{head:crumbs([[CATS.infra.name,'home'],['','']])+`<h1>${P.name}</h1><p class="lead">${P.hint}</p>`,
+   body:`<div class="map" id="mapbox">${mapSvg(MAPS[p])}</div><div id="panel">${mapPanel(MAPS[p])}</div>`,
+   after:()=>{const go=id=>{sel=(id&&sel!==id)?id:null;$('mapbox').innerHTML=mapSvg(MAPS[p]);$('panel').innerHTML=mapPanel(MAPS[p]);bind()};
+     const bind=()=>$('mapbox').querySelectorAll('[data-id]').forEach(g=>{g.onclick=()=>go(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(g.dataset.id);$('mapbox').querySelector(`[data-id="${g.dataset.id}"]`)?.focus()}}});
+     bind()}};
+}
 function place(p){
+  if(MAPS[p])return mapView(p);
   const P=PLACES[p],c=P.cat,list=NODES.filter(n=>n.place===p);
   const mark=n=>done[n.id]?'<span class="done-mark">✓ 理解</span>':'';
   const main=list.filter(n=>n.role==='main').map(n=>card('node-'+n.id,n.label,n.sub,mark(n))).join('');
   const mech=list.filter(n=>n.role==='mech').map(n=>card('node-'+n.id,n.label,'',mark(n),'small-card')).join('');
   const more=list.filter(n=>n.role==='more');
   return{head:crumbs([[CATS[c].name,c==='infra'?'home':'attack'],['','']])+`<h1>${P.name}</h1><p class="lead">${P.hint}</p>`,
-   body:main+(mech||more.length?`<div class="sec">この層の仕組み</div>${mech}`:'')
+   body:(P.cat==='infra'?`<p class="note">この層の関係マップはまだ作っていません（カードの一覧で仮表示）。</p>`:'')+main+(mech||more.length?`<div class="sec">この層の仕組み</div>${mech}`:'')
      +(more.length?`<div id="more"><button class="card small-card" id="moreBtn"><span class="grow"><b>その他 ${more.length}件</b></span><span class="go">＋</span></button></div>`:''),
    after:()=>{const b=$('moreBtn');if(b)b.onclick=()=>{$('more').innerHTML=more.map(n=>card('node-'+n.id,n.label,'',mark(n),'small-card')).join('')}}};
 }
@@ -188,7 +300,7 @@ function node(id){
   const head=crumbs([...trailOf(id),['','']])+`<h1>${n.label}</h1><p class="lead">${n.def||n.sub}</p>`;
   if(!n.points)return{head,body:`<div class="box note">この要素の詳細は、試作では作っていません。</div>`};
   const links=(RULES[c]||[]).flatMap(r=>r.find(id).map(([to,text])=>{
-    const href=to.startsWith('cmp:')?'compare-'+to.slice(4):'node-'+to;
+    const href=hrefFor(to);
     return`<a class="card small-card" href="#${href}"><span class="grow"><span class="tag t-${r.cls}">${r.tag}</span>${text}</span><span class="go">›</span></a>`})).join('');
   const d=n.diagram&&DIAGRAMS[n.diagram];
   return{head,
@@ -240,7 +352,7 @@ function route(){
   if(h==='home')v=home();
   else if(h==='attack'){v=attackHome();tab='attack'}
   else if(h==='crypto'||h==='grc'){v=soon(h);tab=h}
-  else if(kind==='place'&&PLACES[arg]){v=place(arg);tab=PLACES[arg].cat}
+  else if(kind==='place'&&PLACES[arg.split('-at-')[0]]){const p=arg.split('-at-')[0];v=place(p);tab=PLACES[p].cat}
   else if(kind==='node'&&N[arg]){v=node(arg);tab=catOf(arg)}
   else if(kind==='compare'){v=compare(arg);tab='infra'}
   else if(kind==='diagram'&&DIAGRAMS[arg]){v=diagram(arg);tab=catOf(DIAGRAMS[arg].node)}
@@ -250,6 +362,7 @@ let keysOn=false;
 function render(same){
   const h=location.hash.slice(1)||'home';
   if(h!==lastRoute&&lastRoute&&h.startsWith('diagram-'))step=0;
+  if(h!==lastRoute)sel=h.includes('-at-')?h.split('-at-')[1]:null;
   lastRoute=h;
   const r=route();
   $('top').innerHTML=r.v.head;$('main').innerHTML=r.v.body;
