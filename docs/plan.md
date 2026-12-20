@@ -178,7 +178,7 @@ TCP/IPの階層モデルを①の背骨（ハブ）にして、すべての知�
 - 土台：Expo SDK 58（React Native 0.88、TypeScript）。Reactの書き方で iPhone・Android・Web を1つのコードで作れるため、Expoで作ることに決定
 - 導入済みのパッケージ：Expo Router（画面遷移）、react-native-svg（図の描画）、AsyncStorage（端末へのデータ保存）、react-native-web（ブラウザでの確認用）
 - アプリの機能や画面は、まだ実装していない
-- ブラウザ用のドラフト（`prototype/index.html`、ブランチ `claude/busy-wozniak-zxlm0y`）は試作品。Expoへいつ移すかは未定
+- ブラウザ用のドラフト（`prototype/index.html`、ブランチ `claude/busy-wozniak-zxlm0y`）は試作品。2026-12-20にExpoへ移行を開始。UIチャットが作り始めたExpoのコードをApplicationが引き継ぎ、HTMLのドラフトは参考として使う
 
 ## 9. 作業の分担（チャット）
 
