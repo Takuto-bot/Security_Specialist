@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect, Text as SText } from 'react-native-svg';
-import { HomeNetwork } from '../components/HomeNetwork';
+import { LayerStack } from '../components/LayerStack';
 import { NextIcon } from '../components/Icons';
 import { OutlineTag, TopBar } from '../components/ui';
 import { useFigureWidth } from '../lib/layout';
@@ -23,14 +23,14 @@ export default function Home() {
           <Text style={[T.sub, { color: C.sub }]}>情報処理安全確保支援士の勉強</Text>
         </View>
 
-        <Pressable onPress={() => router.push('/visual')} style={({ pressed }) => [s.hero, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="ビジュアライズ。用語のつながりを、動く図で覚える">
+        <Pressable onPress={() => router.push('/visual')} style={({ pressed }) => [s.hero, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="ビジュアライズ。層と用語のつながりを、動く図で覚える">
           <View style={s.art}>
-            <HomeNetwork width={w - 2} still={still} />
+            <LayerStack width={w - 2} still={still} />
           </View>
           <View style={s.heroFoot}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.heroName}>ビジュアライズ</Text>
-              <Text style={[T.sub, { color: C.sub }]}>用語のつながりを、動く図で覚える</Text>
+              <Text style={[T.sub, { color: C.sub }]}>層と用語のつながりを、動く図で覚える</Text>
             </View>
             <View style={s.go}>
               <NextIcon color={C.onAcc} size={20} />

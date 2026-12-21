@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { InfraJourney } from '../../../components/InfraJourney';
+import { LayerStack } from '../../../components/LayerStack';
 import { Crumbs, TopBar } from '../../../components/ui';
 import { useFigureWidth } from '../../../lib/layout';
 import { useReducedMotion } from '../../../lib/motion';
@@ -21,7 +21,7 @@ export default function InfraTop() {
           <Text style={[s.title]}>Network & Systems</Text>
           <Text style={[T.sub, { color: C.sub }]}>層をタップすると、その層の中へ進む</Text>
           <View style={{ height: 12 }} />
-          <InfraJourney width={w} still={still} current="application" onOpen={(id) => router.push(`/infra/${id}`)} />
+          <LayerStack width={w} gap={104} still={still} roles onOpen={(id) => router.push(`/infra/${id}`)} />
         </View>
       </ScrollView>
     </View>
