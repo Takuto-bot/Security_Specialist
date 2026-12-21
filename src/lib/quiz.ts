@@ -95,6 +95,3 @@ export async function saveResult(results: Result[]) {
 }
 
 export type Result = { id: string; ok: boolean };
-
-/** 結果の画面へ渡す（画面をまたぐだけの一時置き場） */
-export const lastRun: { results: Result[] | null } = { results: null };
