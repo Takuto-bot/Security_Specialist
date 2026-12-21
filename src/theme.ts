@@ -28,8 +28,6 @@ export const KIND = {
 } as const;
 export type KindId = keyof typeof KIND;
 
-// ①の4つの層の番号印（上ほど明るく、下ほど深い）
-export const LAYER_BLUE = ['#9DBBF5', '#5B8DEF', '#2F5DBF', '#1E3A7A'] as const;
 
 // 文字は7段階
 export const T = {
@@ -44,7 +42,6 @@ export const T = {
 
 export const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'Menlo, Consolas, monospace' });
 
-export const TAB_BAR_H = 84;
 
 /** SVG の文字。Web では指定しないと明朝体になる */
 export const SVG_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif' : undefined;

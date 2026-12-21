@@ -6,7 +6,7 @@ import { C } from '../theme';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.tabBar, primary: C.acc, border: C.line, text: C.ink } };
 
-// いちばん上はホーム（ビジュアライズ・問題を選ぶ）。ビジュアライズの中に下のタブ5つがある
+// ホームと問題だけ
 export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
@@ -14,7 +14,6 @@ export default function RootLayout() {
         <ToastProvider>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
             <Stack.Screen name="index" />
-            <Stack.Screen name="(visual)" />
             <Stack.Screen name="quiz" options={{ animation: 'fade' }} />
           </Stack>
         </ToastProvider>
