@@ -15,7 +15,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="(visual)" />
-            <Stack.Screen name="quiz" />
+            <Stack.Screen name="quiz" options={{ animation: 'fade' }} />
           </Stack>
         </ToastProvider>
         <StatusBar style="light" />
