@@ -1,26 +1,26 @@
-// ホームの「今日の一語」。日付で決まる3語（前回まちがえた語があれば、それを先頭に）
+// ホームの最初の語は日付で決まる（前回まちがえた語があれば、それ）。そこから、つながる語へ移っていける
 import { ELEMENTS, labelOf } from '../data/infra';
 
 const clean = (s: string) => s.replace(/\u200b/g, '');
+const ID_BY_LABEL: Record<string, string> = {};
+for (const e of Object.values(ELEMENTS)) ID_BY_LABEL[clean(e.label)] = e.id;
 
-export function todayWords(wrong: string[], date = new Date()): { id: string; missed: boolean }[] {
+export function firstWord(wrong: string[], date = new Date()): string {
+  const miss = wrong.find((id) => ELEMENTS[id]);
+  if (miss) return miss;
   const ids = Object.keys(ELEMENTS);
   const day = Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
-  const out: { id: string; missed: boolean }[] = [];
-  const miss = wrong.find((id) => ELEMENTS[id]);
-  if (miss) out.push({ id: miss, missed: true });
-  for (let k = 0; out.length < 3 && k < ids.length; k++) {
-    const id = ids[(day * 7 + k * 11) % ids.length];
-    if (!out.some((o) => o.id === id)) out.push({ id, missed: false });
-  }
-  return out;
+  return ids[(day * 7) % ids.length];
 }
 
-/** その語とつながる語（関係マップの矢印の先と、関係の1行）。最大5つ */
-export function neighbors(id: string): string[] {
+/** その語とつながる語。用語として持っているものは id 付き（押すとそこへ移る） */
+export function neighbors(id: string): { label: string; id?: string }[] {
   const e = ELEMENTS[id];
   const self = clean(e.label);
-  const fromLinks = e.links.map((l) => clean(l.type === 'move' ? labelOf(l.to) : l.type === 'cmp' ? (l.label ?? (l.to ? labelOf(l.to) : '')) : l.label));
-  const list = [clean(e.rel[0]), clean(e.rel[2]), ...fromLinks];
-  return [...new Set(list)].filter((t) => t && t !== self).slice(0, 5);
+  const fromLinks = e.links.map((l) =>
+    l.type === 'move' ? { label: clean(labelOf(l.to)), id: l.to } : l.type === 'cmp' && l.to ? { label: clean(labelOf(l.to)), id: l.to } : { label: clean(l.label ?? ''), id: (l.type === 'ext' ? l.go.to : undefined) ?? ID_BY_LABEL[clean(l.label ?? '')] },
+  );
+  const fromRel = [e.rel[0], e.rel[2]].map((t) => ({ label: clean(t), id: ID_BY_LABEL[clean(t)] }));
+  const seen = new Set<string>();
+  return [...fromRel, ...fromLinks].filter((n) => n.label && n.label !== self && !seen.has(n.label) && seen.add(n.label)).slice(0, 6);
 }

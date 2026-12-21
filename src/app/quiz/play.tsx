@@ -169,7 +169,7 @@ function Entry({ n, item, d, active, still, width, onLayout, children }: { n: nu
     Animated.timing(dim, { toValue: active ? 1 : 0.42, duration: still ? 0 : 420, useNativeDriver: ND }).start();
   }, [active, dim, still]);
   return (
-    <Animated.View onLayout={onLayout} style={{ paddingTop: 30, paddingBottom: 14, opacity: Animated.multiply(enter, dim), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) }] }}>
+    <Animated.View onLayout={onLayout} style={{ paddingTop: 30, paddingBottom: 18, backgroundColor: active ? C.lineHi : 'transparent', opacity: Animated.multiply(enter, dim), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) }] }}>
       <Text style={{ paddingHorizontal: 24, fontSize: 22, lineHeight: 34, fontWeight: '700', color: C.ink }}>{item.text}</Text>
       <View style={{ marginTop: 14 }}>
         {active ? children : <BigWord chars={item.answer} filled={d.filled} width={width} state={d.phase} qkey={n - 1} still />}
