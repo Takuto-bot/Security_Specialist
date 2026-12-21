@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, ScrollView, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BigWord, EASE, Keys, ND, QuizHead, q, useAnim } from '../../components/Quiz';
+import { BigWord, EASE, Keys, ND, QuizHead, useAnim } from '../../components/Quiz';
 import { useReducedMotion } from '../../lib/motion';
-import { QUIZ_COUNT, type Question, type Result, choicesFor, loadWrong, pickQuestions, saveResult } from '../../lib/quiz';
+import { type Question, type Result, choicesFor, loadWrong, pickQuestions, saveResult } from '../../lib/quiz';
 import { C } from '../../theme';
 
 type Phase = 'answer' | 'right' | 'wrong';
@@ -43,7 +43,7 @@ export default function QuizPlay() {
       results.current = [];
       setQs(list);
       setChoices(choicesFor(list[0], 0));
-      Animated.timing(intro, { toValue: 1, duration: dur(1100), easing: EASE, useNativeDriver: ND }).start(() => setReady(true));
+      Animated.timing(intro, { toValue: 1, duration: dur(720), easing: Easing.inOut(Easing.cubic), useNativeDriver: ND }).start(() => setReady(true));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -142,18 +142,20 @@ export default function QuizPlay() {
           })}
       </ScrollView>
 
-      {/* 始まり：大きな「10」が縮みながら右上の数字の位置へ消える */}
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg, opacity: intro.interpolate({ inputRange: [0, 0.55, 1], outputRange: [1, 1, 0] }) }}>
-        <Animated.Text
-          style={[
-            q.giant,
-            { fontSize: 240, lineHeight: 240, letterSpacing: -14 },
-            { transform: [{ translateY: intro.interpolate({ inputRange: [0, 1], outputRange: [0, -sh * 0.42] }) }, { translateX: intro.interpolate({ inputRange: [0, 1], outputRange: [0, W * 0.36] }) }, { scale: intro.interpolate({ inputRange: [0, 1], outputRange: [1, 0.08] }) }] },
-          ]}
-        >
-          {String(QUIZ_COUNT)}
-        </Animated.Text>
-      </Animated.View>
+      {/* 始まり：ホームから広がってきたシアンの面が、最初の答えの行へ細く縮んで消える */}
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 0,
+          height: sh,
+          backgroundColor: C.acc,
+          opacity: intro.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }),
+          transform: [{ translateY: intro.interpolate({ inputRange: [0, 1], outputRange: [0, inset.top + 210 - sh / 2] }) }, { scaleY: intro.interpolate({ inputRange: [0, 1], outputRange: [1, 0.004] }) }],
+        }}
+      />
     </View>
   );
 }
