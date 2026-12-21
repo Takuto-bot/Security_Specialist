@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MotionPlayer } from '../../../components/MotionPlayer';
-import { Placeholder } from '../../../components/Placeholder';
-import { RelationMap, linkLabel } from '../../../components/RelationMap';
-import { useToast } from '../../../components/Toast';
-import { CompareTable, Crumbs, Formal, Mono, OutlineTag, PrimaryButton, SecondaryButton, Sheet, TopBar } from '../../../components/ui';
-import { ELEMENTS, ELEMENT_LAYER, labelOf, secondTab } from '../../../data/infra';
-import { layerById } from '../../../data/layers';
-import type { Element, Link, Structure } from '../../../data/types';
-import { useFigureWidth } from '../../../lib/layout';
-import { useReducedMotion } from '../../../lib/motion';
-import { C, KIND, MONO, T } from '../../../theme';
+import { MotionPlayer } from '../../../../components/MotionPlayer';
+import { Placeholder } from '../../../../components/Placeholder';
+import { RelationMap, linkLabel } from '../../../../components/RelationMap';
+import { useToast } from '../../../../components/Toast';
+import { CompareTable, Crumbs, Formal, Mono, OutlineTag, PrimaryButton, SecondaryButton, Sheet, TopBar } from '../../../../components/ui';
+import { ELEMENTS, ELEMENT_LAYER, labelOf, secondTab } from '../../../../data/infra';
+import { layerById } from '../../../../data/layers';
+import type { Element, Link, Structure } from '../../../../data/types';
+import { useFigureWidth } from '../../../../lib/layout';
+import { useReducedMotion } from '../../../../lib/motion';
+import { C, KIND, MONO, T } from '../../../../theme';
 
 
 // 第4段：要素を開く。見出し（名前・正式名称・一言説明）の下に「関係・動き」の切り替え

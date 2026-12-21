@@ -1,16 +1,14 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NextIcon } from '../components/Icons';
-import { Crumbs, TopBar } from '../components/ui';
+import { NextIcon, QuizIcon, VisualIcon } from '../components/Icons';
+import { OutlineTag, TopBar } from '../components/ui';
 import { C, T } from '../theme';
 
-// ホーム：続きから、4分野の入口（進み具合と記録は学習機能が決まってから）
-const FIELDS = [
-  { tab: 'Infra', name: 'Network & Systems', color: '#5B8DEF', href: '/infra' as const },
-  { tab: 'Crypto', name: 'Crypto & Identity', color: '#9B7BEA', href: '/crypto' as const },
-  { tab: 'Attack', name: 'Attack & Defense', color: '#EF5B5B', href: '/attack' as const },
-  { tab: 'GRC', name: 'Governance & Compliance', color: '#E8A33D', href: '/grc' as const },
+// ホーム：何をするかを選ぶ。ビジュアライズ（図とつながりで覚える）と、問題（中身は未決）
+const MODES = [
+  { name: 'ビジュアライズ', say: '図とつながりで、仕組みを見て覚える', Icon: VisualIcon, href: '/visual' as const, soon: false },
+  { name: '問題', say: 'クイズを解いて、覚えたか確かめる', Icon: QuizIcon, href: '/quiz' as const, soon: true },
 ];
 
 export default function Home() {
@@ -19,23 +17,20 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: inset.top }}>
       <TopBar />
       <ScrollView contentContainerStyle={s.body}>
-        <Crumbs items={[{ label: 'ホーム' }]} />
-        <Text style={[T.titleL, { color: C.ink }]}>つながりで覚える</Text>
-        <Text style={s.sec}>続きから</Text>
-        <Pressable onPress={() => router.navigate('/infra/application')} style={({ pressed }) => [s.row, { borderColor: C.acc, borderWidth: 2 }, pressed && { backgroundColor: C.lift }]} accessibilityRole="button">
-          <View style={{ flex: 1 }}>
-            <Text style={[T.headline, { color: C.ink }]}>アプリケーション層</Text>
-            <Text style={[T.sub, { color: C.sub }]}>Infra › 何をやりとりするか</Text>
-          </View>
-          <NextIcon color={C.dim} size={18} />
-        </Pressable>
-        <Text style={s.sec}>分野</Text>
-        {FIELDS.map((f) => (
-          <Pressable key={f.tab} onPress={() => router.navigate(f.href)} style={({ pressed }) => [s.row, pressed && { backgroundColor: C.lift }]} accessibilityRole="button">
-            <View style={[s.dot, { backgroundColor: f.color }]} />
-            <View style={{ flex: 1 }}>
-              <Text style={[T.headline, { color: C.ink }]}>{f.tab}</Text>
-              <Text style={[T.sub, { color: C.sub }]}>{f.name}</Text>
+        <Text style={[T.titleL, { color: C.ink }]}>セキスペ つながり</Text>
+        <Text style={[T.sub, { color: C.sub }]}>何をする？</Text>
+        <View style={{ height: 12 }} />
+        {MODES.map((m) => (
+          <Pressable key={m.name} onPress={() => router.push(m.href)} style={({ pressed }) => [s.card, pressed && { backgroundColor: C.lift }]} accessibilityRole="button" accessibilityLabel={`${m.name}。${m.say}`}>
+            <View style={s.icon}>
+              <m.Icon color={C.ink} size={28} />
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={[T.titleM, { color: C.ink }]}>{m.name}</Text>
+                {m.soon && <OutlineTag label="準備中" />}
+              </View>
+              <Text style={[T.sub, { color: C.sub }]}>{m.say}</Text>
             </View>
             <NextIcon color={C.dim} size={18} />
           </Pressable>
@@ -46,8 +41,7 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingBottom: 32, gap: 8, maxWidth: 430, width: '100%', alignSelf: 'center' },
-  sec: { ...T.sub, color: C.sub, marginTop: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.face, borderWidth: 1, borderColor: C.line, borderRadius: 12 },
-  dot: { width: 8, height: 8, borderRadius: 99 },
+  body: { paddingHorizontal: 20, paddingBottom: 32, gap: 12, maxWidth: 430, width: '100%', alignSelf: 'center' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 112, paddingHorizontal: 18, paddingVertical: 16, backgroundColor: C.face, borderWidth: 1, borderColor: C.line, borderRadius: 16 },
+  icon: { width: 56, height: 56, borderRadius: 14, backgroundColor: C.lift, borderWidth: 1, borderColor: C.line2, alignItems: 'center', justifyContent: 'center' },
 });

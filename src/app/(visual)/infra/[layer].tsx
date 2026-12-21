@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LayerMark } from '../../components/LayerMark';
-import { LayerPathMap } from '../../components/LayerPathMap';
-import { Placeholder } from '../../components/Placeholder';
-import { Crumbs, Formal, KindTag, OutlineTag, PrimaryButton, Sheet, TopBar } from '../../components/ui';
-import { ELEMENTS, LAYER_DATA, labelOf, secondTab } from '../../data/infra';
-import { layerById } from '../../data/layers';
-import type { Outside } from '../../data/types';
-import { useFigureWidth } from '../../lib/layout';
-import { useReducedMotion } from '../../lib/motion';
-import { C, T } from '../../theme';
+import { LayerMark } from '../../../components/LayerMark';
+import { LayerPathMap } from '../../../components/LayerPathMap';
+import { Placeholder } from '../../../components/Placeholder';
+import { Crumbs, Formal, KindTag, OutlineTag, PrimaryButton, Sheet, TopBar } from '../../../components/ui';
+import { ELEMENTS, LAYER_DATA, labelOf, secondTab } from '../../../data/infra';
+import { layerById } from '../../../data/layers';
+import type { Outside } from '../../../data/types';
+import { useFigureWidth } from '../../../lib/layout';
+import { useReducedMotion } from '../../../lib/motion';
+import { C, T } from '../../../theme';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/infra'));
 

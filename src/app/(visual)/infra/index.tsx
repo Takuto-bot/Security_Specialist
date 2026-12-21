@@ -1,11 +1,11 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { InfraJourney } from '../../components/InfraJourney';
-import { Crumbs, TopBar } from '../../components/ui';
-import { useFigureWidth } from '../../lib/layout';
-import { useReducedMotion } from '../../lib/motion';
-import { C, T } from '../../theme';
+import { InfraJourney } from '../../../components/InfraJourney';
+import { Crumbs, TopBar } from '../../../components/ui';
+import { useFigureWidth } from '../../../lib/layout';
+import { useReducedMotion } from '../../../lib/motion';
+import { C, T } from '../../../theme';
 
 // Infra 第1段（全体）：動く旅
 export default function InfraTop() {

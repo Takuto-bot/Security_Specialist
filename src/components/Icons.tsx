@@ -12,6 +12,14 @@ export const BackIcon = (p: P) => <S {...p}><Path d="M15 5l-7 7 7 7" /></S>;
 export const NextIcon = (p: P) => <S {...p}><Path d="M9 5l7 7-7 7" /></S>;
 export const SearchIcon = (p: P) => <S {...p}><Circle cx={11} cy={11} r={7} /><Path d="M20 20l-4-4" /></S>;
 export const CloseIcon = (p: P) => <S {...p}><Path d="M6 6l12 12M18 6L6 18" /></S>;
+/** ビジュアライズ：3つの点を線でつなぐ */
+export const VisualIcon = (p: P) => (
+  <S {...p}><Circle cx={6} cy={7} r={2.5} /><Circle cx={18} cy={7} r={2.5} /><Circle cx={12} cy={18} r={2.5} /><Path d="M8.5 7h7M7.3 9.2l3.5 6.6M16.7 9.2l-3.5 6.6" /></S>
+);
+/** 問題：丸の中に「？」 */
+export const QuizIcon = (p: P) => (
+  <S {...p}><Circle cx={12} cy={12} r={9} /><Path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7" /><Path d="M12 17h.01" /></S>
+);
 export const HomeIcon = (p: P) => <S {...p}><Path d="M3 11l9-7 9 7" /><Path d="M5 10v10h14V10" /></S>;
 export const InfraIcon = (p: P) => (
   <S {...p}><Rect x={4} y={3} width={16} height={4} rx={1} /><Rect x={4} y={10} width={16} height={4} rx={1} /><Rect x={4} y={17} width={16} height={4} rx={1} /></S>

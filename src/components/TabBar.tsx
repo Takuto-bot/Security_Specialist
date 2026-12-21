@@ -6,7 +6,7 @@ import { C, TAB_BAR_H, T } from '../theme';
 import { AttackIcon, CryptoIcon, GrcIcon, HomeIcon, InfraIcon } from './Icons';
 
 const TABS: Record<string, { label: string; Icon: typeof HomeIcon }> = {
-  index: { label: 'ホーム', Icon: HomeIcon },
+  visual: { label: 'ホーム', Icon: HomeIcon },
   infra: { label: 'Infra', Icon: InfraIcon },
   crypto: { label: 'Crypto', Icon: CryptoIcon },
   attack: { label: 'Attack', Icon: AttackIcon },
