@@ -4,12 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect, Text as SText } from 'react-native-svg';
 import { LayerStack } from '../components/LayerStack';
 import { NextIcon } from '../components/Icons';
-import { OutlineTag, TopBar } from '../components/ui';
+import { TopBar } from '../components/ui';
 import { useFigureWidth } from '../lib/layout';
 import { useReducedMotion } from '../lib/motion';
 import { C, SVG_FONT, T } from '../theme';
 
-// ホーム：何をするかを選ぶ。主役はビジュアライズ（動く図）。問題は中身が決まるまで準備中
+// ホーム：何をするかを選ぶ。主役はビジュアライズ（動く図）。問題は1文字ずつ選んで答える
 export default function Home() {
   const inset = useSafeAreaInsets();
   const w = useFigureWidth();
@@ -38,13 +38,10 @@ export default function Home() {
           </View>
         </Pressable>
 
-        <Pressable onPress={() => router.push('/quiz')} style={({ pressed }) => [s.quiz, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="問題。準備中">
+        <Pressable onPress={() => router.push('/quiz')} style={({ pressed }) => [s.quiz, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="問題。クイズで、覚えたか確かめる">
           <QuizArt />
           <View style={{ flex: 1, gap: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={s.quizName}>問題</Text>
-              <OutlineTag label="準備中" />
-            </View>
+            <Text style={s.quizName}>問題</Text>
             <Text style={[T.sub, { color: C.sub }]}>クイズで、覚えたか確かめる</Text>
           </View>
           <NextIcon color={C.dim} size={18} />

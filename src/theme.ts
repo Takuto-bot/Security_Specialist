@@ -18,6 +18,7 @@ export const C = {
   accPressed: '#1FB3CC',
   onAcc: '#000000', // システム色の上の文字
   flow: '#E5E5EA', // 道の横の灰色の粒
+  bad: '#FF453A', // 問題でまちがえた所だけ
 } as const;
 
 // 意味の色（小さな目印だけに使う）
