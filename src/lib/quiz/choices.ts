@@ -1,6 +1,5 @@
 // 次の1文字の候補を作る
-import { ELEMENTS } from '../../data/infra';
-import { answerOf } from './bank';
+import { ANSWERS } from './bank';
 import type { Question } from './types';
 import { shuffle } from './util';
 
@@ -14,7 +13,7 @@ const SPARE: Record<Script, string> = {
   upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
   lower: 'abcdefghijklmnopqrstuvwxyz',
   digit: '0123456789',
-  other: '・ー',
+  other: '/.-・:_@&+',
 };
 
 /**
@@ -25,7 +24,8 @@ export function choicesFor(q: Question, pos: number): string[] {
   const right = q.answer[pos];
   const kind = scriptOf(right);
   const prefix = q.answer.slice(0, pos).join('');
-  const others = Object.keys(ELEMENTS).filter((id) => id !== q.id).map(answerOf);
+  const me = q.answer.join('');
+  const others = ANSWERS.filter((a) => a !== me);
   const near = others.filter((a) => pos > 0 && a.startsWith(prefix) && a.length > pos).map((a) => [...a][pos]);
   const same = others.flatMap((a) => [...a]).filter((c) => scriptOf(c) === kind);
   const pool: string[] = [];

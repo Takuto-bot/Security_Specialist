@@ -2,16 +2,14 @@
 
 /** 問題1つ */
 export type Question = {
-  /** 要素の id（data/infra の ELEMENTS） */
+  /** 問題の id。要素の説明なら要素の id、要素の中の用語なら「要素の id:用語」 */
   id: string;
   /** 答え（1文字ずつ） */
   answer: string[];
-  /** 問題文 */
+  /** 問題文（単語の説明。答えが出てくる所は〇〇で伏せてある） */
   text: string;
   /** 層の短い名前 */
   layer: string;
-  /** 要素の関係（[前, 動詞, 後]） */
-  rel: [string, string, string];
 };
 
 /** 1問の答え合わせの結果（保存用） */
