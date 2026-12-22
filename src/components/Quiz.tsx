@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import type { Question } from '../lib/quiz';
+import type { LogItem } from '../lib/quiz';
 import { C, MONO } from '../theme';
 
 export const ND = Platform.OS !== 'web';
@@ -33,8 +33,6 @@ export function promptSize(answer: string[], width: number) {
 }
 
 /* ---------- 記録 ---------- */
-export type LogItem = { q: Question; ok: boolean; typed?: string };
-
 /** 答えた1問。PASS / FAIL と答え、その下に問題文のコメント（まちがえたときは差分） */
 export function LogRow({ item, age }: { item: LogItem; age: number }) {
   const fresh = age === 0 && item.ok;
