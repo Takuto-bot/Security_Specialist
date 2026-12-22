@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "セキスペ つながり",
+    "name": "SEC",
     "slug": "app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -21,7 +21,9 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
-      "backgroundColor": "#000000"
+      "backgroundColor": "#000000",
+      "name": "INFORMATION_SECURITY",
+      "shortName": "SEC"
     },
     "plugins": [
       "expo-router"

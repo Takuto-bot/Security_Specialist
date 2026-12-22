@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { CodeStream } from '../components/CodeStream';
 import { Logo } from '../components/Logo';
 import { useAnim } from '../components/Quiz';
+import { Wordmark } from '../components/Wordmark';
 import { useReducedMotion } from '../lib/motion';
 import { loadWrong } from '../lib/quiz';
 import { type Line, makeStream } from '../lib/stream';
@@ -13,7 +14,7 @@ import { C } from '../theme';
 
 const BTN_H = 76;
 
-// ホーム：背景いっぱいに用語のコードが打ち込まれていく。左上にロゴ、下に始めるボタン。
+// ホーム：背景いっぱいに用語のコードが打ち込まれていく。左上にロゴと名前（SEC）、下に始めるボタン。
 // ボタンを押すと、シアンの面が画面いっぱいに広がって、そのまま問題へ
 export default function Home() {
   const inset = useSafeAreaInsets();
@@ -50,8 +51,9 @@ export default function Home() {
         {gen && <CodeStream gen={gen.fn} running={focused} still={still} />}
       </View>
 
-      <View style={{ position: 'absolute', top: inset.top + 22, left: 24 }}>
+      <View style={{ position: 'absolute', top: inset.top + 22, left: 24, flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
         <Logo size={44} />
+        <Wordmark still={still} />
       </View>
 
       <Pressable onLayout={onBtn} onPress={start} accessibilityRole="button" accessibilityLabel="問題をはじめる" style={({ pressed }) => [s.btn, { bottom: inset.bottom + 28 }, pressed && { backgroundColor: C.accPressed }]}>
