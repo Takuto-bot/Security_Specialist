@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームから問題への動き（案）</title>
+<meta name="claude:search" content="スマホのクイズアプリの画面の動きを試す試作。黒い画面でシアンの光の線が軌跡を残して走り、ホームの「はじめる」から問題の画面へ切り替わる。候補を押すと光が答えの欄へ飛ぶ。モーションデザインのモックアップ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--acc:#2FD4F0;--bad:#FF453A;--ink:#fff;--sub:#A1A1A6;--faint:#636366;--line:#2C2C2E;--hi:#0C1418;--key:#18232A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#070708;color:var(--ink);font:15px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:center;padding:16px}
+h1{font-size:18px;margin:0;font-weight:700}
+button.ctl{font:inherit;font-size:14px;color:var(--ink);background:#1C1C1E;border:0;border-radius:12px;height:44px;padding:0 16px;cursor:pointer}
+button.ctl[aria-pressed=true]{background:var(--acc);color:#000}
+button.ctl:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start;padding:0 16px 32px}
+#hold{width:calc(390px*var(--k,1));height:calc(844px*var(--k,1));flex:none}
+#ph{width:390px;height:844px;position:relative;overflow:hidden;background:#000;border-radius:36px;outline:1px solid #1C1C1E;transform:scale(var(--k,1));transform-origin:0 0;user-select:none}
+aside{max-width:360px;color:var(--sub);font-size:14px}
+aside h2{color:var(--ink);font-size:15px;margin:0 0 8px}
+aside ol{margin:0;padding-left:1.4em}aside li{margin:0 0 6px}
+aside p{margin:12px 0 0}
+.lay{position:absolute;inset:0}
+canvas{position:absolute;inset:0;width:390px;height:844px;pointer-events:none}
+/* home */
+#logo{position:absolute;top:30px;left:24px;display:flex;align-items:flex-end;gap:14px}
+#logo b{font:900 44px/1 Inter,sans-serif;letter-spacing:.02em}
+#code{position:absolute;top:96px;left:24px;right:20px;font:500 13px/22px "JetBrains Mono",monospace;color:#5d5d62}
+#code div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .14s}
+#code .k{color:#1F7A8A}#code .c{color:#3A3A3C}#code .now{color:#fff}
+#cur{display:inline-block;width:8px;height:15px;background:var(--acc);vertical-align:-2px;margin-left:2px}
+#bar{position:absolute;left:0;right:0;bottom:0;height:76px;background:var(--hi);border-top:1px solid var(--key);display:flex;align-items:center;padding:0 24px;cursor:pointer;transition:background .12s,opacity .2s}
+#bar:active,#bar.on{background:var(--key)}
+#bar .p{font:800 22px/30px "JetBrains Mono",monospace;color:var(--acc);margin-right:12px}
+#bar .t{font:900 22px/30px "Noto Sans JP",sans-serif}
+#bar .blk{width:11px;height:24px;margin-left:4px;background:var(--acc)}
+#bar svg{margin-left:auto}
+/* quiz */
+#quiz{opacity:0;pointer-events:none}
+#quiz.show{opacity:1;pointer-events:auto}
+#log{position:absolute;left:0;right:0;top:40px;height:372px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 30%)}
+.lr{padding:6px 22px 8px 0;transition:opacity .3s}
+.lr .h{display:flex;align-items:center;height:24px}
+.lr .r{width:54px;display:flex;justify-content:center;padding-right:24px}
+.lr .d{width:8px;height:8px;border-radius:9px;background:#3D8794}.lr .d.on{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.lr .o{width:9px;height:9px;border-radius:9px;border:1.5px solid var(--bad)}
+.lr .l{font:800 11px/1 "JetBrains Mono",monospace;letter-spacing:.06em;width:44px;color:#3D8794}
+.lr .w{font:900 18px/1 Inter,"Noto Sans JP",sans-serif}
+.lr .n{padding-left:54px;font:500 12px/18px "JetBrains Mono","Noto Sans JP",monospace;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr .df{padding-left:54px;font:700 13px/19px "JetBrains Mono",monospace}
+#qa{position:absolute;left:0;right:0;bottom:288px;display:flex;flex-direction:column}
+#head{margin-left:18px;display:flex;align-items:center;gap:10px;font:800 11px/1 "JetBrains Mono",monospace;color:var(--acc);letter-spacing:.06em;opacity:0;transition:opacity .2s}
+#head i{width:22px;height:22px;border-radius:22px;border:2px solid var(--acc);box-shadow:0 0 0 4px #0c2a30}
+#q{margin:8px 22px 0 54px;font:700 15px/23px "Noto Sans JP",sans-serif;min-height:23px}
+#q span{color:var(--faint)}#q i{font-style:normal;opacity:0}#q i.v{opacity:1}
+#pr{margin:6px 0 0 54px;height:66px;display:flex;align-items:center}
+#pr .p{width:30px;font:800 22px/1 "JetBrains Mono",monospace;color:var(--acc);opacity:0}
+.sl{width:34px;height:52px;margin-right:4px;display:flex;align-items:center;justify-content:center;font:900 44px/1 Inter,sans-serif;position:relative}
+.sl::after{content:"";position:absolute;left:3px;right:3px;bottom:4px;height:2px;background:#2C2C2E}
+.sl.cur::before{content:"";position:absolute;inset:2px 4px 8px;background:#0F3E47}
+.sl.pop{animation:pop .28s ease-out}
+.sl.bad{color:var(--bad)}
+@keyframes pop{0%{transform:scale(1.35);text-shadow:0 0 18px var(--acc)}100%{transform:scale(1)}}
+#pr.shake{animation:sh .42s}
+@keyframes sh{15%{transform:translateX(-14px)}35%{transform:translateX(11px)}55%{transform:translateX(-7px)}75%{transform:translateX(3px)}}
+#br{position:absolute;top:556px;left:0;right:0;height:270px}
+#br::before{content:"";position:absolute;left:68px;top:0;height:238px;width:1.5px;background:#2C2C2E;opacity:0;transition:opacity .3s}
+#br.on::before{opacity:1}
+.row::before{content:"";position:absolute;left:69px;width:24px;height:1.5px;top:31px;background:#2C2C2E;opacity:0;transition:opacity .3s}
+#br.on .row::before{opacity:1}
+.row{position:absolute;left:0;right:0;height:64px;display:flex;align-items:center;padding-left:100px;padding-right:26px;cursor:pointer;transition:background .12s}
+.row.hit{background:var(--key)}
+.row.badhit{background:#2a0f0e}
+.row .ch{font:900 40px/1 Inter,sans-serif;opacity:0;transform:translateX(-10px);transition:opacity .18s,transform .22s}
+.row.in .ch{opacity:1;transform:none}
+.row .en{margin-left:auto;color:#48484A;font:700 20px/1 "JetBrains Mono",monospace;opacity:0;transition:opacity .2s}
+.row.in .en{opacity:1}
+#end{position:absolute;left:0;right:0;top:470px;text-align:center;font:900 28px/1.4 Inter,"Noto Sans JP",sans-serif;opacity:0;transition:opacity .3s}
+#end small{display:block;font:500 13px/1.6 "JetBrains Mono",monospace;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ホーム → 問題の動き（案）</h1>
+  <button class="ctl" id="again">最初から</button>
+  <button class="ctl" id="slow" aria-pressed="false">ゆっくり（¼）</button>
+</header>
+<main>
+  <div id="hold"><div id="ph">
+    <div class="lay" id="home">
+      <div id="logo">
+        <svg width="44" height="44" viewBox="0 0 44 44"><path d="M8 6h8v22h20v8H8z" fill="#fff"/><path d="M20 6h16v8H20z" fill="#2FD4F0"/></svg>
+        <b>SEC</b>
+      </div>
+      <div id="code"></div>
+      <div id="bar" role="button" tabindex="0" aria-label="問題をはじめる">
+        <span class="p">›</span><span class="t">はじめる</span><span class="blk"></span>
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2FD4F0" stroke-width="2.4" stroke-linecap="square"><path d="M20 4v9H5"/><path d="M9 8.5L4.5 13 9 17.5"/></svg>
+      </div>
+    </div>
+    <div class="lay" id="quiz">
+      <div id="log"></div>
+      <div id="qa">
+        <div id="head"><i></i><span id="runs">RUNS 1/3</span></div>
+        <div id="q"></div>
+        <div id="pr"><span class="p">›</span><span id="slots" style="display:flex"></span></div>
+      </div>
+      <div id="br"></div>
+      <div id="end"></div>
+    </div>
+    <canvas id="tr" width="780" height="1688"></canvas>
+    <canvas id="fx" width="780" height="1688"></canvas>
+  </div></div>
+  <aside>
+    <h2>光の線の使いどころ（案）</h2>
+    <ol>
+      <li>「はじめる」を押すと、帯の上を光が ↵ から › へ走る</li>
+      <li>横一本の光が画面を上へ抜け、通った所のコードが消える</li>
+      <li>光が下りながら縮み、答えの行の › になる</li>
+      <li>› から光が枝を下り、通った所から候補が生える</li>
+      <li>候補を押すと、その行から枝をさかのぼって答えの欄へ光が飛ぶ</li>
+      <li>正解：答えの下を光が走り、上の記録の点へ飛んで灯る</li>
+      <li>まちがい：赤い光が短く走って、行が揺れる</li>
+    </ol>
+    <p>線は細く速く、残像だけが少し残る。光るのはシアンの1色だけ（まちがいだけ赤）。端末で「動きを減らす」がオンなら、線を出さずに切り替える。</p>
+    <p>候補は押して選ぶ。問題は3問の試し。中身は仮。</p>
+  </aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ph=$('ph'),tr=$('tr').getContext('2d'),fx=$('fx').getContext('2d');
+tr.scale(2,2);fx.scale(2,2);
+const ACC='#2FD4F0',BAD='#FF453A';
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// fit the phone to the window
+const fit=()=>{const k=Math.min(1,(innerHeight-90)/844,(innerWidth-32)/390);document.documentElement.style.setProperty('--k',Math.max(.45,k))};
+addEventListener('resize',fit);fit();
+
+/* ---------- clock, timers and effects ---------- */
+let speed=1,now=0,last=performance.now(),tasks=[],fxs=[],gen=0;
+const after=(ms,fn)=>{const g=gen;tasks.push({t:now+(still?0:ms),fn:()=>g===gen&&fn()})};
+const ease=k=>k<.5?4*k*k*k:1-((-2*k+2)**3)/2;
+const eout=k=>1-(1-k)**3;
+function effect(dur,draw,end){const e={t0:now,dur:still?0:dur,draw,end,g:gen};fxs.push(e);return e}
+
+// a polyline with lengths, for comets
+function path(pts){const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const at=d=>{d=Math.max(0,Math.min(L.at(-1),d));let i=1;while(i<L.length-1&&L[i]<d)i++;const a=pts[i-1],b=pts[i],s=(d-L[i-1])/((L[i]-L[i-1])||1);return[a[0]+(b[0]-a[0])*s,a[1]+(b[1]-a[1])*s]};
+  return{len:L.at(-1),at}}
+function glowLine(c,p,d0,d1,w,col){c.save();c.globalCompositeOperation='lighter';c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.shadowColor=col;c.shadowBlur=10;
+  c.beginPath();const s=Math.max(2,(d1-d0)/16);let q=p.at(d0);c.moveTo(q[0],q[1]);for(let d=d0+s;d<d1;d+=s){q=p.at(d);c.lineTo(q[0],q[1])}q=p.at(d1);c.lineTo(q[0],q[1]);c.stroke();c.restore()}
+function head(c,x,y,r,col){c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.25,col);g.addColorStop(1,'transparent');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.restore()}
+// comet: a bright head that leaves a line; the trail canvas fades it into an afterimage
+function comet(pts,dur,{w=2.4,col=ACC,r=10,ez=eout,end}={}){const p=path(pts);let prev=0;
+  return effect(dur,(k)=>{const d=p.len*ez(k);glowLine(tr,p,Math.max(0,prev-6),d,w,col);prev=d;const h=p.at(d);if(k<1)head(fx,h[0],h[1],r,col)},()=>{glowLine(tr,p,Math.max(0,prev-6),p.len,w,col);end&&end()})}
+// a horizontal line moving from line a to line b, filling the space between with a faint band (no stripes)
+function sweep(a,b){tr.save();tr.globalCompositeOperation='lighter';tr.fillStyle='rgba(47,212,240,.16)';tr.beginPath();tr.moveTo(a[0],a[2]);tr.lineTo(a[1],a[2]);tr.lineTo(b[1],b[2]);tr.lineTo(b[0],b[2]);tr.fill();
+  tr.strokeStyle=ACC;tr.lineWidth=2;tr.shadowColor=ACC;tr.shadowBlur=14;tr.beginPath();tr.moveTo(b[0],b[2]);tr.lineTo(b[1],b[2]);tr.stroke();tr.restore()}
+const band=(y0,y1)=>sweep([0,390,y0],[0,390,y1]);
+function ripple(x,y,col=ACC){effect(360,k=>{fx.save();fx.globalAlpha=1-k;fx.strokeStyle=col;fx.lineWidth=2;fx.shadowColor=col;fx.shadowBlur=8;fx.beginPath();fx.arc(x,y,6+30*eout(k),0,7);fx.stroke();fx.restore()})}
+
+function frame(t){const dt=Math.min(64,t-last)*speed;last=t;now+=dt;
+  for(const x of tasks.filter(x=>x.t<=now)){tasks.splice(tasks.indexOf(x),1);x.fn()}
+  // fade the trail layer: this is what makes the afterimage
+  tr.save();tr.globalCompositeOperation='destination-out';tr.fillStyle=`rgba(0,0,0,${1-Math.pow(.86,dt/16)})`;tr.fillRect(0,0,390,844);tr.restore();
+  fx.clearRect(0,0,390,844);
+  for(const e of [...fxs]){if(e.g!==gen){fxs.splice(fxs.indexOf(e),1);continue}const k=e.dur?Math.min(1,(now-e.t0)/e.dur):1;e.draw(k);if(k>=1){fxs.splice(fxs.indexOf(e),1);e.end&&e.end()}}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- home ---------- */
+const CODE=[['k','const'],' http = "HyperText Transfer Protocol";',null,'ブラウザ → HTTP ',['c','// 使う'],null,['k','import'],' { DNS, FQDN } ',['k','from'],' "ドメイン名"','\n','','\n','MACアドレス → フレーム ',['c','// 宛先として入る'],'\n',['k','import'],' { フレーム, ARP, L2スイッチ } ',['k','from'],' "MAC"','\n',['k','$'],' FF:FF:FF:FF:FF:FF','\n','','\n',['k','const'],' tcp = "Transmission Control Protocol";','\n','TCP → セグメント ',['c','// 包む'],'\n',['k','import'],' { 確認応答, 再送 } ',['k','from'],' "TCP"','\n','','\n',['k','const'],' quic = "QUIC";','\n','QUIC → UDP ',['c','// 上で動く'],'\n',['k','import'],' { UDP, HTTP/3, TLS 1.3 } ',['k','from'],' "QUIC"','\n','','\n',['k','const'],' vlan = "Virtual LAN";'];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function buildCode(){const lines=[[]];for(const t of CODE){if(t===null||t==='\n'){lines.push([]);continue}lines.at(-1).push(t)}
+  $('code').innerHTML=lines.map(l=>'<div>'+(l.map(t=>Array.isArray(t)?`<span class="${t[0]}">${esc(t[1])}</span>`:esc(t)).join('')||'&nbsp;')+'</div>').join('')+'<div class="now">VLAN → L2スイッチ <span class="c">// 分</span><span id="cur"></span></div>'}
+let idle=null;
+function idleStreaks(){clearInterval(idle);idle=setInterval(()=>{if(mode!=='home'||still)return;const rows=[...$('code').children].filter(d=>d.textContent.trim());const d=rows[Math.random()*rows.length|0];const y=96+d.offsetTop+16;const w=Math.min(346,d.scrollWidth);comet([[24,y],[24+w,y]],520,{w:1.2,r:6,ez:k=>k})},1600)}
+
+/* ---------- quiz data (sample) ---------- */
+const QS=[{a:'UDP',t:'コネクションを張らずに送る、トランスポート層のプロトコル。'},{a:'DNS',t:'ドメイン名から、IPアドレスを調べる。'},{a:'ARP',t:'IPアドレスから、MACアドレスを調べる。'}];
+const AZ='ABCDEFGHIKLMNPQRSTUVW';
+const PY=556-33,BX=69,BT=556,ROWY=i=>BT+14+32+64*i;
+let mode='home',qi=0,step=0,ok=true,busy=true,choices=[];
+
+function pickChoices(c){const s=new Set([c]);while(s.size<4)s.add(AZ[Math.random()*AZ.length|0]);return[...s].sort(()=>Math.random()-.5)}
+function slotX(i){return 54+30+i*38+17}
+
+function reset(){gen++;tasks=[];fxs=[];tr.clearRect(0,0,390,844);fx.clearRect(0,0,390,844);
+  mode='home';qi=0;busy=true;$('quiz').classList.remove('show');$('home').style.opacity=1;$('bar').style.opacity=1;$('bar').classList.remove('on');
+  buildCode();$('log').innerHTML='';$('end').style.opacity=0;$('head').style.opacity=0;idleStreaks()}
+
+/* ---------- home → quiz ---------- */
+function start(){if(mode!=='home')return;mode='go';const bar=$('bar');bar.classList.add('on');
+  // 1. light runs along the bar, from ↵ to ›
+  comet([[352,806],[30,806]],240,{w:3,r:14,ez:ease});
+  // 2. one horizontal line rises and wipes the code
+  after(220,()=>{bar.style.opacity=0;const rows=[...$('code').children];
+    let py=768;effect(420,k=>{const y=768-(768-74)*ease(k);band(py,y);py=y;
+      for(const d of rows)if(96+d.offsetTop+11>y)d.style.opacity=0},()=>{$('logo').style.opacity=.0})});
+  // 3. the line comes down, shrinking into the › of the answer row
+  after(660,()=>{$('home').style.opacity=0;$('logo').style.opacity=1;prepare();$('quiz').classList.add('show');
+    let pl=[0,390,74];effect(380,k=>{const e=ease(k),y=74+(PY-74)*e,cx=195+(BX-195)*e,hw=195*(1-e)+8,l=[cx-hw,cx+hw,y];sweep(pl,l);pl=l},
+      ()=>{ripple(BX,PY);document.querySelector('#pr .p').style.opacity=1;$('head').style.opacity=1;mode='quiz';ask()})})}
+
+/* ---------- a question ---------- */
+function prepare(){const Q=QS[qi];step=0;ok=true;$('runs').textContent=`RUNS ${qi+1}/${QS.length}`;
+  $('slots').innerHTML=[...Q.a].map((_,i)=>`<span class="sl${i?'':' cur'}"></span>`).join('');
+  $('q').innerHTML='<span># </span>'+[...Q.t].map(c=>`<i>${esc(c)}</i>`).join('')}
+function ask(){prepare();
+  // type the comment
+  const cs=[...$('q').querySelectorAll('i')];let i=0;const typ=()=>{if(i<cs.length){cs[i++].classList.add('v');after(18,typ)}};typ();
+  grow()}
+// light runs down the branch; each choice appears as the light passes it
+function grow(){const Q=QS[qi];choices=pickChoices(Q.a[step]);busy=true;
+  $('br').innerHTML=choices.map((c,i)=>`<div class="row" style="top:${14+64*i}px" data-i="${i}"><span class="ch">${c}</span><span class="en">↵</span></div>`).join('');
+  const rows=[...$('br').children];
+  comet([[BX,BT],[BX,ROWY(3)]],300,{w:1.6,r:8,ez:k=>k,end:()=>{busy=false}});
+  rows.forEach((r,i)=>after(300*(14+32+64*i)/(14+32+64*3)-20,()=>{comet([[BX,ROWY(i)],[94,ROWY(i)]],90,{w:1.6,r:7,ez:k=>k});after(60,()=>r.classList.add('in'))}));
+  after(240,()=>$('br').classList.add('on'));
+}
+$('br').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r||busy||mode!=='quiz')return;pick(+r.dataset.i,r)});
+
+function pick(i,row){const Q=QS[qi],c=choices[i],right=c===Q.a[step];busy=true;
+  row.classList.add(right?'hit':'badhit');
+  const sx=slotX(step),col=right?ACC:BAD;
+  // from the chosen row, back up the branch, into the answer slot
+  comet([[100,ROWY(i)],[BX,ROWY(i)],[BX,PY+2],[sx,PY+2]],260,{w:2.6,r:12,col,ez:ease,end:()=>{
+    const sl=$('slots').children[step];sl.textContent=c;sl.classList.remove('cur');sl.classList.add('pop');if(!right)sl.classList.add('bad');
+    ripple(sx,PY,col);
+    if(!right){ok=false;$('pr').classList.add('shake');comet([[sx-16,PY+28],[sx+16,PY+28]],160,{w:2.4,col:BAD,r:8});after(450,()=>{$('pr').classList.remove('shake');finish()});return}
+    step++;
+    if(step<Q.a.length){$('slots').children[step].classList.add('cur');for(const r of $('br').children)r.classList.remove('in','hit');after(140,grow)}
+    else finish()}})}
+
+function finish(){const Q=QS[qi];for(const r of $('br').children)r.classList.remove('in');$('br').classList.remove('on');
+  const x0=54+30,x1=slotX(Q.a.length-1)+18;
+  if(ok)comet([[x0,PY+30],[x1,PY+30]],320,{w:3,r:12,ez:ease});
+  after(ok?420:900,()=>{
+    // the answer flies up into the record
+    const lr=document.createElement('div');lr.className='lr';
+    lr.innerHTML=`<div class="h"><span class="r">${ok?'<span class="d"></span>':'<span class="o"></span>'}</span><span class="l" style="color:${ok?'#3D8794':BAD}">${ok?'PASS':'FAIL'}</span><span class="w">${Q.a}</span></div>`+(ok?`<div class="n"># ${esc(Q.t)}</div>`:`<div class="df" style="color:#FF8A82">- ${[...$('slots').children].map(s=>s.textContent||'_').join('')}</div><div class="df" style="color:${ACC}">+ ${Q.a}</div>`);
+    lr.style.opacity=0;$('log').append(lr);
+    [...$('log').children].reverse().forEach((r,i)=>i&&(r.style.opacity=[1,.6,.4,.3][i]??.2));
+    const dot=lr.querySelector('.d,.o'),rb=dot.getBoundingClientRect(),pb=ph.getBoundingClientRect(),k=pb.width/390;
+    const tx=(rb.left-pb.left)/k+4,ty=(rb.top-pb.top)/k+4;
+    comet([[54+15,PY],[30,PY],[30,ty],[tx,ty]],360,{w:2.4,r:12,col:ok?ACC:BAD,ez:ease,end:()=>{lr.style.opacity=1;if(ok){dot.classList.add('on');after(900,()=>dot.classList.remove('on'))}ripple(tx,ty,ok?ACC:BAD)}});
+    $('slots').innerHTML='';$('q').innerHTML='';
+    after(520,()=>{qi++;if(qi<QS.length)ask();else done()})})}
+
+function done(){$('head').style.opacity=0;document.querySelector('#pr .p').style.opacity=0;$('br').innerHTML='';
+  const n=[...$('log').querySelectorAll('.d')].length;$('end').innerHTML=`${n} / ${QS.length}<small>おつかれさま。ホームに戻る</small>`;$('end').style.opacity=1;
+  // a line sweeps down and brings the home back
+  after(1400,()=>{$('end').style.opacity=0;let py=380;effect(420,k=>{const y=380+(806-380)*ease(k);band(py,y);py=y},()=>{const g=gen;reset();if(g)comet([[30,806],[352,806]],240,{w:3,r:14,ez:ease})})})}
+
+$('bar').addEventListener('click',start);
+$('bar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start()}});
+$('again').addEventListener('click',reset);
+$('slow').addEventListener('click',e=>{speed=speed===1?.25:1;e.currentTarget.setAttribute('aria-pressed',speed!==1)});
+reset();
+}
+</script>
+</body>
+</html>
