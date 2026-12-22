@@ -9,6 +9,7 @@ import { C } from '../../theme';
 
 type Phase = 'answer' | 'right' | 'wrong';
 type Done = { filled: number; phase: Phase; bad?: string };
+const PEEK = 110; // 今の問題の上に見せておく、1つ前の問題の高さ
 
 // 答える：エディタで改行していくように、答えた問題はその場に残し、次の問題を下へ書き足す。
 // 画面は新しい問題を追いかけて下へ流れる。10問おわったらホームへ戻る
@@ -61,12 +62,21 @@ export default function QuizPlay() {
 
   const finished = qs !== null && idx >= qs.length;
 
-  /** 今の問題（または点数）が見えるところまで流す。高い塊は下の端が見えるように */
-  const follow = (e: LayoutChangeEvent) => {
-    const { y, height } = e.nativeEvent.layout;
+  /**
+   * 今の問題が見えるところまで流す。上には1つ前の問題の答えが少し見えるように残す。
+   * 位置は上の塊の高さの合計で出す（前の問題は候補が消えて縮むので、そのたびに出し直す）
+   */
+  const heights = useRef<number[]>([]);
+  const follow = () => {
+    const y = heights.current.slice(0, idx).reduce((a, h) => a + (h ?? 0), 0);
+    const h = heights.current[idx] ?? 0;
     const room = viewH.current;
-    const to = height > room - 40 ? y + height - room + 40 : y - 16;
+    const to = h > room - 40 - PEEK ? y + h - room + 40 : y - PEEK;
     scroll.current?.scrollTo({ y: Math.max(0, to), animated: !still });
+  };
+  const measured = (i: number) => (e: LayoutChangeEvent) => {
+    heights.current[i] = e.nativeEvent.layout.height;
+    if (i <= idx) follow();
   };
 
   const next = () => {
@@ -126,7 +136,7 @@ export default function QuizPlay() {
             const active = i === idx;
             const d = active ? { filled: pos, phase, bad } : done[i];
             return (
-              <Entry key={i} n={i + 1} item={item} d={d} active={active} still={still} width={W} onLayout={active ? follow : undefined}>
+              <Entry key={i} n={i + 1} item={item} d={d} active={active} still={still} width={W} onLayout={measured(i)}>
                 {active && (
                   <Animated.View style={{ transform: [{ translateX: shake.interpolate({ inputRange: [0, 0.15, 0.35, 0.55, 0.75, 1], outputRange: [0, -16, 13, -8, 4, 0] }) }, { scale: bump.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>
                     <BigWord chars={item.answer} filled={pos} width={W} state={phase} qkey={i} still={still} caret={phase === 'answer'} />

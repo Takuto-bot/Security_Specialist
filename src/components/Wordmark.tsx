@@ -11,8 +11,9 @@ const KEEP = new Set([12, 13, 14]); // S E C（SECURITY の頭）
 const FS = 13;
 const CW = FS * 0.62; // 等幅の1文字の幅
 const LH = 18;
-const BIG = 3; // 残る文字の大きさ（倍）
+const BIG = 3.83; // 残る文字の大きさ（倍）。SEC の字の高さをロゴの高さにそろえる
 const TYPE_MS = 34;
+const DROP = 19.5; // 大きくした SEC の下の端をロゴの下の端に合わせる分
 const KW = CW * BIG * 0.86; // 残る文字の幅（大きくしたあと字間を詰める）
 
 export function Wordmark({ still }: { still: boolean }) {
@@ -39,7 +40,7 @@ export function Wordmark({ still }: { still: boolean }) {
   }, [still, fold]);
 
   return (
-    <View accessibilityRole="header" accessibilityLabel={APP_NAME} style={{ flexDirection: 'row', marginLeft: -4, alignItems: 'flex-end', height: LH * BIG }}>
+    <View accessibilityRole="header" accessibilityLabel={APP_NAME} style={{ flexDirection: 'row', marginLeft: -4, alignItems: 'flex-end', height: 44 }}>
       {CHARS.map((c, i) => {
         const keep = KEEP.has(i);
         return (
@@ -47,14 +48,14 @@ export function Wordmark({ still }: { still: boolean }) {
             key={i}
             style={{
               width: fold.interpolate({ inputRange: [0, 1], outputRange: [CW, keep ? KW : 0] }),
-              height: fold.interpolate({ inputRange: [0, 1], outputRange: [LH, keep ? LH * BIG : LH] }),
+              height: LH,
               opacity: i < k ? (keep ? 1 : fold.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' })) : 0,
               overflow: 'visible',
               alignItems: 'flex-start',
               justifyContent: 'flex-end',
             }}
           >
-            <Animated.View style={{ width: CW, height: LH, transform: keep ? [{ translateX: fold.interpolate({ inputRange: [0, 1], outputRange: [0, (KW - CW) / 2] }) }, { translateY: fold.interpolate({ inputRange: [0, 1], outputRange: [0, (-LH * (BIG - 1)) / 2 + 2] }) }, { scale: fold.interpolate({ inputRange: [0, 1], outputRange: [1, BIG] }) }] : [] }}>
+            <Animated.View style={{ width: CW, height: LH, transform: keep ? [{ translateX: fold.interpolate({ inputRange: [0, 1], outputRange: [0, (KW - CW) / 2] }) }, { translateY: fold.interpolate({ inputRange: [0, 1], outputRange: [0, (-LH * (BIG - 1)) / 2 + DROP] }) }, { scale: fold.interpolate({ inputRange: [0, 1], outputRange: [1, BIG] }) }] : [] }}>
               <Text style={{ fontFamily: MONO, fontSize: FS, lineHeight: LH, width: CW, textAlign: 'center', fontWeight: '700', color: c === '_' ? C.acc : C.ink }}>{c}</Text>
             </Animated.View>
           </Animated.View>
