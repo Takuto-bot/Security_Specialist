@@ -16,6 +16,8 @@ export const RAIL = 30;
 export const COL = 54;
 /** › の箱の幅と、候補の枝が下りる位置（› の真下） */
 const PROMPT_W = 30;
+/** 答えの行で、入れた文字が始まる位置（› の右） */
+export const PROMPT_X = COL + PROMPT_W;
 export const BRANCH_X = COL + PROMPT_W / 2;
 export const ROW_H = 64;
 export const STUB_H = 14;
@@ -120,13 +122,13 @@ function Caret({ size, still }: { size: number; still: boolean }) {
  * 答えの行：› の後に入れた文字、カーソル、残りの下線（下線はみな同じ幅で、文字の形を明かさない）。
  * 正解なら全部シアン、まちがえたら選んだ文字を赤で出す
  */
-export function Prompt({ answer, filled, fs, state, bad, still }: { answer: string[]; filled: number; fs: number; state: 'answer' | 'right' | 'wrong'; bad?: string; still: boolean }) {
+export function Prompt({ answer, filled, fs, state, bad, still, onTypedWidth }: { answer: string[]; filled: number; fs: number; state: 'answer' | 'right' | 'wrong'; bad?: string; still: boolean; onTypedWidth?: (w: number) => void }) {
   const typed = answer.slice(0, filled).join('');
   const left = answer.length - filled - (state === 'wrong' ? 1 : 0);
   return (
     <View style={[s.prompt, { height: fs + 22 }]} accessibilityLabel={state === 'answer' ? `${filled}文字目まで入力。全部で${answer.length}文字` : `答えは${answer.join('')}`}>
       <Text style={[s.mark, { fontSize: fs * 0.66 }]}>›</Text>
-      <Text style={[s.typed, { fontSize: fs, lineHeight: fs + 10, color: state === 'right' ? C.acc : C.ink }]}>
+      <Text onLayout={(e) => onTypedWidth?.(e.nativeEvent.layout.width)} style={[s.typed, { fontSize: fs, lineHeight: fs + 10, color: state === 'right' ? C.acc : C.ink }]}>
         {state === 'right' ? answer.join('') : typed}
         {state === 'wrong' && <Text style={{ color: C.bad }}>{bad}</Text>}
       </Text>
