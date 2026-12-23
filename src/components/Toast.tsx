@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { C, TAB_BAR_H, T } from '../theme';
+import { C, T } from '../theme';
 
 const Ctx = createContext<(msg: string) => void>(() => {});
 
@@ -28,6 +28,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 export const useToast = () => useContext(Ctx);
 
 const s = StyleSheet.create({
-  wrap: { position: 'absolute', left: 20, right: 20, bottom: TAB_BAR_H + 16, backgroundColor: C.line, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
+  wrap: { position: 'absolute', left: 20, right: 20, bottom: 40, backgroundColor: C.line, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
   text: { ...T.sub, color: C.ink },
 });

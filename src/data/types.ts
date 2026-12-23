@@ -4,8 +4,8 @@ import type { KindId } from '../theme';
 export type CompareRow = { c: string[]; d?: boolean };
 export type Compare = { cols: string[]; rows: CompareRow[] };
 
-/** 別の層・別の分野にある移り先（この版ではまだ画面がない） */
-export type External = { layer: string; label: string };
+/** 別の層・別の分野にある移り先。to はその要素の id（画面があるときだけ移れる） */
+export type External = { layer: string; label: string; to?: string };
 export type UsedIn = { label: string; to?: string };
 
 /**
@@ -21,15 +21,6 @@ export type Link =
   | { type: 'crypto'; label: string; verb: string; say: string }
   | { type: 'ext'; label: string; verb: string; go: External };
 
-/** 動き：[送る側, 受ける側, 矢印の名前]。actors の番号で指す */
-export type Arrow = [number, number, string];
-export type Motion = { actors: string[]; steps: { a: Arrow[]; say: string }[] };
-
-export type StructurePart = { t: string; name: string; say: string };
-export type Structure =
-  | { kind: 'fqdn'; parts: StructurePart[]; foot: string }
-  | { kind: 'fields'; modes: Record<string, { name: string; v: string; say: string }[]> };
-
 export type Element = {
   id: string;
   label: string;
@@ -40,10 +31,4 @@ export type Element = {
   /** 第3段のシートに出す関係の1行 [元, 動詞, 先] */
   rel: [string, string, string];
   links: Link[];
-  motion?: Motion;
-  structure?: Structure;
-  compare?: Compare;
 };
-
-/** 層の外の要素（つながりとしてだけ出す） */
-export type Outside = { label: string; where: string; say: string };

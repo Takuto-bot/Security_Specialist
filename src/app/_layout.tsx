@@ -1,26 +1,22 @@
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { DarkTheme, ThemeProvider } from 'expo-router';
-import { Tabs } from 'expo-router/js-tabs';
-import { TabBar } from '../components/TabBar';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { ToastProvider } from '../components/Toast';
+import { APP_NAME } from '../components/Wordmark';
 import { C } from '../theme';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.tabBar, primary: C.acc, border: C.line, text: C.ink } };
 
-// 下のタブは5つ：ホーム / Infra / Crypto / Attack / GRC
+// ホームと問題だけ
 export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <ToastProvider>
-          <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg } }}>
-            <Tabs.Screen name="index" />
-            <Tabs.Screen name="infra" />
-            <Tabs.Screen name="crypto" />
-            <Tabs.Screen name="attack" />
-            <Tabs.Screen name="grc" />
-          </Tabs>
+          <Stack screenOptions={{ headerShown: false, title: APP_NAME, contentStyle: { backgroundColor: C.bg } }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="quiz" options={{ animation: 'fade' }} />
+          </Stack>
         </ToastProvider>
         <StatusBar style="light" />
       </View>

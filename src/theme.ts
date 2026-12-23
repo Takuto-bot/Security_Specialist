@@ -18,6 +18,9 @@ export const C = {
   accPressed: '#1FB3CC',
   onAcc: '#000000', // システム色の上の文字
   flow: '#E5E5EA', // 道の横の灰色の粒
+  bad: '#FF453A', // 問題でまちがえた所だけ
+  lineHi: '#0C1418', // 今の行の帯（エディタの今いる行）
+  key: '#18232A', // 押した帯の色
 } as const;
 
 // 意味の色（小さな目印だけに使う）
@@ -27,8 +30,6 @@ export const KIND = {
 } as const;
 export type KindId = keyof typeof KIND;
 
-// ①の4つの層の番号印（上ほど明るく、下ほど深い）
-export const LAYER_BLUE = ['#9DBBF5', '#5B8DEF', '#2F5DBF', '#1E3A7A'] as const;
 
 // 文字は7段階
 export const T = {
@@ -43,7 +44,6 @@ export const T = {
 
 export const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'Menlo, Consolas, monospace' });
 
-export const TAB_BAR_H = 84;
 
 /** SVG の文字。Web では指定しないと明朝体になる */
 export const SVG_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif' : undefined;
