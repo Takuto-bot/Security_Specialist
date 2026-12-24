@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3Dの案</title>
+<meta name="claude:search" content="クイズアプリのホーム画面と問題画面に3Dの立体を入れる6つの案を、スマホの枠の中で動かして見比べる試作。黒地にシアンの線だけの立体（ワイヤーフレーム）で、回る塔、漂う用語、錠前、文字のキー、記録の塔、分野の小さな立体を見せる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@800;900&family=JetBrains+Mono:wght@500;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--acc:#2FD4F0;--sub:#A1A1A6;--faint:#636366}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#070708;color:#fff;font:15px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:24px 16px 8px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+header p{margin:0;color:var(--sub)}
+.grid{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:28px 20px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center}
+.ph{width:280px;height:600px;position:relative;overflow:hidden;background:#000;border-radius:32px;outline:1px solid #1C1C1E}
+.ph canvas{position:absolute;inset:0;width:100%;height:100%}
+figcaption{width:280px;margin-top:10px}
+figcaption b{display:block;font-size:16px}
+figcaption span{color:var(--sub);font-size:14px}
+.tag{display:inline-block;font:800 11px/1 "JetBrains Mono",monospace;color:#000;background:var(--acc);border-radius:99px;padding:4px 8px;margin-right:6px;vertical-align:2px}
+/* overlays drawn in the phone */
+.ov{position:absolute;inset:0;pointer-events:none}
+.logo{position:absolute;top:22px;left:18px;font:900 30px/1 Inter,sans-serif;display:flex;align-items:flex-end;gap:10px}
+.logo i{width:30px;height:30px;background:linear-gradient(var(--acc),var(--acc)) 13px 0/17px 7px no-repeat,linear-gradient(#fff,#fff) 0 0/7px 30px no-repeat,linear-gradient(#fff,#fff) 0 23px/30px 7px no-repeat}
+.code{position:absolute;left:18px;right:12px;bottom:46px;font:500 10px/16px "JetBrains Mono",monospace;color:#3f3f44;white-space:nowrap;overflow:hidden}
+.code em{font-style:normal;color:#1F7A8A}
+.hint{position:absolute;left:18px;bottom:16px;font:500 10px/16px "JetBrains Mono",monospace;color:var(--sub)}
+.hint b{color:var(--acc);font-weight:500}
+.q{position:absolute;left:38px;right:14px;font:700 12px/18px "Noto Sans JP",sans-serif}
+.q s{text-decoration:none;color:var(--faint)}
+.runs{position:absolute;left:12px;font:800 9px/1 "JetBrains Mono",monospace;color:var(--acc);display:flex;align-items:center;gap:8px;letter-spacing:.06em}
+.runs i{width:16px;height:16px;border-radius:16px;border:2px solid var(--acc)}
+.pr{position:absolute;left:38px;font:900 30px/1 Inter,"Noto Sans JP",sans-serif;display:flex;align-items:center;gap:6px}
+.pr u{text-decoration:none;color:var(--acc);font:800 16px/1 "JetBrains Mono",monospace;margin-right:6px}
+.cur{display:inline-block;width:14px;height:30px;background:#0F3E47}
+.br{position:absolute;left:0;right:0}
+.br div{height:46px;display:flex;align-items:center;padding-left:76px;font:900 26px/1 Inter,"Noto Sans JP",sans-serif;border-left:1.5px solid #2C2C2E;margin-left:50px;position:relative}
+.br div::before{content:"";position:absolute;left:0;width:18px;height:1.5px;background:#2C2C2E}
+.br div::after{content:"↵";position:absolute;right:20px;font:700 14px/1 "JetBrains Mono",monospace;color:#48484A}
+.log{position:absolute;left:12px;right:14px;font:800 9px/1 "JetBrains Mono",monospace}
+.log div{display:flex;align-items:center;gap:10px;margin-bottom:12px;color:#3D8794}
+.log div b{font:900 14px/1 Inter,"Noto Sans JP",sans-serif;color:#fff}
+.log .f{color:#FF453A}
+.note{max-width:1240px;margin:0 auto;padding:8px 16px 40px;color:var(--sub);font-size:14px}
+@media (prefers-reduced-motion:reduce){.hint{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>3Dの案：ホームと問題画面</h1>
+  <p>黒地にシアンの線だけの立体。どれも見た目の試しで、問題や用語は仮。</p>
+</header>
+<div class="grid" id="grid"></div>
+<p class="note">three.js で描いた試作。アプリに入れる時は expo-gl と three を使う想定。端末の「動きを減らす」がオンなら、止まった1枚の絵になる。</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const ACC=0x2FD4F0,RED=0xFF453A,DIM=0x1F5F6B;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const CARDS=[
+  {id:'A',where:'ホーム',name:'4層の塔',say:'奥でTCP/IPの4層を積んだ塔が回る。コードは手前に薄く流れる。',ov:'home'},
+  {id:'B',where:'ホーム',name:'用語の宇宙',say:'打ち終わった用語が立体の文字になって奥へ飛び、空間に漂う。使うほど増える。',ov:'home'},
+  {id:'C',where:'ホーム',name:'錠前',say:'線の錠前が回る。正答率が上がるほど、錠が締まっていく。',ov:'home'},
+  {id:'D',where:'問題',name:'文字のキー',say:'選んだ文字がキーの形で答えの欄に落ちてはまる。正解で一回転して光る。',ov:'quizD'},
+  {id:'E',where:'問題',name:'記録の塔',say:'答えた問題が板になって奥へ積み上がる。PASSはシアン、FAILは赤。',ov:'quizE'},
+  {id:'F',where:'問題',name:'分野の小さな立体',say:'問題文の横で、分野の立体（ルータ・サーバ・鍵・盾）が小さく回る。',ov:'quizF'},
+];
+const CODE=['<em>const</em> tcp = "Transmission Control Protocol";','TCP → セグメント <span>// 包む</span>','<em>import</em> { SYN・ACK・FIN } <em>from</em> "TCP"','','<em>const</em> dns = "Domain Name System";','DNS → ドメイン名 // IPに変換','<em>import</em> { Aレコード, MX } <em>from</em> "DNS"','','<em>const</em> arp = "Address Resolution";','ARP → MACアドレス // 調べる'];
+const OV={
+  home:`<div class="code">${CODE.map(l=>`<div>${l||'&nbsp;'}</div>`).join('')}</div><div class="logo"><i></i>SEC</div><div class="hint"><b>// </b>画面をタップしてはじめる</div>`,
+  quizD:`<div class="runs" style="top:300px"><i></i>RUNS 3/10</div><div class="q" style="top:324px"><s># </s>コネクションを張らずに送る、トランスポート層のプロトコル。</div><div class="br" style="top:430px"><div>P</div><div>T</div><div>D</div><div>U</div></div>`,
+  quizE:`<div class="runs" style="top:330px"><i></i>RUNS 6/10</div><div class="q" style="top:354px"><s># </s>ドメイン名から、IPアドレスを調べる。</div><div class="pr" style="top:384px"><u>›</u><span class="cur"></span></div><div class="br" style="top:430px"><div>A</div><div>D</div><div>T</div><div>N</div></div>`,
+  quizF:`<div class="log" style="top:150px"><div>● PASS <b>UDP</b></div><div class="f">○ FAIL <b>ARP</b></div><div>● PASS <b>VLAN</b></div></div><div class="runs" style="top:300px"><i></i>RUNS 4/10</div><div class="q" style="top:324px;right:96px"><s># </s>パケットの宛先を見て、次に送る先を決める機器。</div><div class="pr" style="top:384px"><u>›</u><span class="cur"></span></div><div class="br" style="top:430px"><div>ル</div><div>ハ</div><div>ス</div><div>ブ</div></div>`,
+};
+document.getElementById('grid').innerHTML=CARDS.map(c=>`<figure><div class="ph" id="ph${c.id}"><canvas id="cv${c.id}"></canvas><div class="ov">${OV[c.ov]}</div></div><figcaption><b><span class="tag">${c.id}</span>${c.name}（${c.where}）</b><span>${c.say}</span></figcaption></figure>`).join('');
+
+/* ---------- helpers ---------- */
+const W=280,H=600;
+function stage(id,fov=40){const r=new THREE.WebGLRenderer({canvas:document.getElementById('cv'+id),antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.setSize(W,H,false);
+  const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(fov,W/H,.1,200);return{r,s,c}}
+const lineMat=(color=ACC,opacity=1)=>new THREE.LineBasicMaterial({color,transparent:true,opacity});
+function edges(geo,color=ACC,opacity=1){return new THREE.LineSegments(new THREE.EdgesGeometry(geo),lineMat(color,opacity))}
+function solidEdges(geo,color=ACC){const g=new THREE.Group();g.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x000000,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));g.add(edges(geo,color));return g}
+function label(text,{color='#ffffff',size=128,font='900 100px Inter, "Noto Sans JP", sans-serif',w=size,h=size}={}){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.fillStyle=color;x.font=font;x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+4);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t}
+function plane(tex,w,h){return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}))}
+const ease=k=>k<.5?4*k*k*k:1-((-2*k+2)**3)/2;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{
+const scenes=[];
+
+/* ---------- A: 4-layer tower ---------- */
+{const {r,s,c}=stage('A');c.position.set(0,2,18);c.lookAt(0,.8,0);c.setViewOffset(W,H,0,40,W,H);
+  const tower=new THREE.Group();const names=['アプリケーション','トランスポート','インターネット','インタフェース'];
+  const blues=[0x9DBBF5,0x5B8DEF,0x2F5DBF,0x2A4F9E];
+  names.forEach((n,i)=>{const y=(3-i)*1.05;const slab=edges(new THREE.BoxGeometry(3.4,.62,3.4),blues[i]);slab.position.y=y;tower.add(slab);
+    const p=plane(label(n,{w:512,h:96,font:'700 44px "Noto Sans JP", sans-serif',color:'#cfe9ff'}),2.8,.52);p.position.set(0,y,1.72);tower.add(p)});
+  // packet going down the tower
+  const pk=new THREE.Mesh(new THREE.SphereGeometry(.12,16,16),new THREE.MeshBasicMaterial({color:ACC}));tower.add(pk);
+  const pole=edges(new THREE.CylinderGeometry(.02,.02,4.6,4),DIM);pole.position.y=1.58;tower.add(pole);
+  tower.position.y=-.4;s.add(tower);
+  scenes.push(t=>{tower.rotation.y=t*.35;tower.rotation.x=.18;const k=(t*.45)%1;pk.position.set(0,3.6-4.4*k,0);r.render(s,c)})}
+
+/* ---------- B: term space ---------- */
+{const {r,s,c}=stage('B',55);c.position.set(0,0,8);
+  const TERMS=['TCP','UDP','DNS','ARP','VLAN','NAT','HTTP','TLS','IPsec','MAC','QUIC','DHCP','ICMP','SYN','ACK','FQDN','L2SW','CIA','WAF','IDS'];
+  const items=[];
+  const make=(i,fresh)=>{const txt=TERMS[i%TERMS.length];const m=plane(label(txt,{w:256,h:96,font:'900 64px Inter, sans-serif',color:'#ffffff'}),1.6,.6);
+    const box=edges(new THREE.BoxGeometry(1.8,.72,.3),ACC,.55);const g=new THREE.Group();g.add(box,m);
+    const home=new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*13,-Math.random()*14-2);
+    g.position.copy(fresh?new THREE.Vector3(-2.2,-6.2,4):home);g.userData={home,t0:fresh?null:0,spin:(Math.random()-.5)*.6};s.add(g);items.push(g);return g};
+  TERMS.forEach((_,i)=>make(i,false));
+  // dust
+  const dg=new THREE.BufferGeometry();const N=300,pos=new Float32Array(N*3);for(let i=0;i<N*3;i++)pos[i]=(Math.random()-.5)*(i%3==2?40:20);dg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  s.add(new THREE.Points(dg,new THREE.PointsMaterial({color:0x3a8a99,size:.05})));
+  let next=1.5,n=0;
+  scenes.push(t=>{if(t>next&&!still){next=t+1.8;const g=make(n++,true);g.userData.t0=t;g.userData.from=g.position.clone()}
+    for(const g of items){const u=g.userData;if(u.t0!=null&&u.from){const k=ease(clamp((t-u.t0)/1.6));g.position.lerpVectors(u.from,u.home,k);if(k>=1)u.from=null}
+      g.rotation.y=Math.sin(t*.4+u.home.x)*.4+u.spin;g.rotation.x=Math.cos(t*.3+u.home.y)*.15}
+    c.position.x=Math.sin(t*.12)*1.2;c.position.y=Math.cos(t*.1)*.8;c.lookAt(0,0,-6);r.render(s,c)})}
+
+/* ---------- C: lock ---------- */
+{const {r,s,c}=stage('C');c.position.set(0,.6,16);c.lookAt(0,.2,0);c.setViewOffset(W,H,0,70,W,H);
+  const lock=new THREE.Group();
+  const body=solidEdges(new THREE.BoxGeometry(2.6,2.1,1.1));body.position.y=-.6;lock.add(body);
+  const hole=edges(new THREE.CylinderGeometry(.18,.18,1.12,16),ACC);hole.rotation.x=Math.PI/2;hole.position.set(0,-.45,0);lock.add(hole);
+  const shackle=new THREE.Group();const arc=edges(new THREE.TorusGeometry(.85,.14,8,24,Math.PI),ACC);arc.position.y=1.1;shackle.add(arc);
+  [-.85,.85].forEach(x=>{const leg=edges(new THREE.CylinderGeometry(.14,.14,1.1,8),ACC);leg.position.set(x,.55,0);shackle.add(leg)});
+  lock.add(shackle);s.add(lock);
+  const ring=edges(new THREE.TorusGeometry(2.6,.01,4,90),DIM);ring.rotation.x=Math.PI/2;ring.position.y=-1.8;s.add(ring);
+  const pct=plane(label('正答率 72%',{w:512,h:96,font:'800 40px "JetBrains Mono", monospace',color:'#2FD4F0'}),2.6,.5);pct.position.set(0,-2.5,0);s.add(pct);
+  scenes.push(t=>{lock.rotation.y=t*.5;const k=(Math.sin(t*.9)+1)/2;shackle.position.y=.15+.75*ease(k);r.render(s,c)})}
+
+/* ---------- D: letter keys ---------- */
+{const {r,s,c}=stage('D',30);c.position.set(0,9,48);c.lookAt(0,-1.2,0);c.setViewOffset(W,H,-30,-88,W,H);
+  // keys land on the answer row (top part of the screen space in this stage)
+  const ANS=['U','D','P'],keys=[];
+  const slot=i=>new THREE.Vector3(-3.4+i*2.3,-.2,0);
+  ANS.forEach((ch,i)=>{const g=new THREE.Group();const cap=solidEdges(new THREE.BoxGeometry(1.9,1.9,.7));g.add(cap);
+    const face=plane(label(ch),1.4,1.4);face.position.z=.36;g.add(face);g.userData={face};s.add(g);keys.push(g);
+    const under=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.9,-1.2,0),new THREE.Vector3(.9,-1.2,0)]),lineMat(0x2C2C2E));under.position.copy(slot(i));s.add(under)});
+  const caret=new THREE.Mesh(new THREE.PlaneGeometry(.5,1.6),new THREE.MeshBasicMaterial({color:0x0F3E47}));s.add(caret);
+  const pr=plane(label('›',{color:'#2FD4F0',font:'800 90px "JetBrains Mono", monospace'}),1,1);pr.position.set(-5.4,-.2,0);s.add(pr);
+  const CYC=6.2;
+  scenes.push(t=>{const T=t%CYC;
+    keys.forEach((g,i)=>{const t0=.4+i*1.1,k=clamp((T-t0)/.45);const to=slot(i);
+      if(T<t0){g.visible=false;return}g.visible=true;
+      // fall from the choice list below, with a small bounce at the end
+      const kk=ease(k),bounce=k>=1?Math.max(0,Math.sin(clamp((T-t0-.45)/.25)*Math.PI))*.18:0;
+      g.position.set(to.x,-7+(to.y+7)*kk+bounce,(1-kk)*3);g.rotation.x=(1-kk)*-1.2;
+      // right answer: all keys spin once and turn cyan
+      const sp=clamp((T-4)/.8);g.rotation.y=ease(sp)*Math.PI*2;
+      g.children[0].children[1].material.color.setHex(sp>0?ACC:0xffffff);g.userData.face.material.color.setHex(sp>.5?ACC:0xffffff)});
+    const filled=keys.filter(g=>g.visible&&g.position.y>-.6).length;caret.visible=filled<3&&Math.floor(t*2)%2==0;caret.position.copy(slot(Math.min(2,filled)));
+    r.render(s,c)})}
+
+/* ---------- E: record tower ---------- */
+{const {r,s,c}=stage('E',38);c.setViewOffset(W,H,0,150,W,H);
+  const RES=[1,1,0,1,1,0,1,1,1,1],plates=[];
+  RES.forEach((ok,i)=>{const g=new THREE.Group();const p=edges(new THREE.BoxGeometry(2.4,.16,1.6),ok?ACC:RED);g.add(p);
+    const fill=new THREE.Mesh(new THREE.BoxGeometry(2.4,.16,1.6),new THREE.MeshBasicMaterial({color:ok?ACC:RED,transparent:true,opacity:.08}));g.add(fill);
+    g.userData={y:i*.26,ok};s.add(g);plates.push(g)});
+  const base=edges(new THREE.CylinderGeometry(1.9,1.9,.02,48),DIM);s.add(base);
+  const CYC=9;
+  scenes.push(t=>{const T=t%CYC,n=Math.min(10,Math.floor(T/.55)+1);
+    plates.forEach((g,i)=>{const t0=i*.55,k=clamp((T-t0)/.4);g.visible=T>=t0;g.position.set((1-ease(k))*-4,g.userData.y+(1-ease(k))*1.5,0)});
+    const orbit=T>5.8?(T-5.8)*1.2:0;const a=.9+orbit;c.position.set(Math.sin(a)*12,6.5,Math.cos(a)*12);c.lookAt(0,1.2,0);
+    s.rotation.y=0;r.render(s,c)})}
+// E is drawn in the upper half of the phone (behind the record area)
+document.getElementById('cvA').style.opacity=.9;
+
+/* ---------- F: field icon ---------- */
+{const {r,s,c}=stage('F',30);c.position.set(0,0,10);
+  const icons=[];
+  // router
+  {const g=new THREE.Group();g.add(solidEdges(new THREE.BoxGeometry(2,.5,1.2)));[-.6,.6].forEach(x=>{const a=edges(new THREE.CylinderGeometry(.04,.04,.9,6));a.position.set(x,.7,-.4);g.add(a)});
+    for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.CircleGeometry(.06,10),new THREE.MeshBasicMaterial({color:ACC}));l.position.set(-.6+i*.3,0,.61);g.add(l)}icons.push(g)}
+  // server
+  {const g=new THREE.Group();for(let i=0;i<3;i++){const u=solidEdges(new THREE.BoxGeometry(1.6,.5,1.4));u.position.y=(i-1)*.62;g.add(u)}icons.push(g)}
+  // key
+  {const g=new THREE.Group();const bow=edges(new THREE.TorusGeometry(.45,.12,8,20));bow.position.x=-.8;g.add(bow);const sh=edges(new THREE.BoxGeometry(1.6,.18,.18));sh.position.x=.35;g.add(sh);
+    [.7,1.0].forEach(x=>{const tth=edges(new THREE.BoxGeometry(.14,.35,.18));tth.position.set(x,-.25,0);g.add(tth)});icons.push(g)}
+  // shield
+  {const sp=new THREE.Shape();sp.moveTo(0,1);sp.lineTo(.85,.7);sp.lineTo(.8,-.1);sp.quadraticCurveTo(.6,-.8,0,-1.1);sp.quadraticCurveTo(-.6,-.8,-.8,-.1);sp.lineTo(-.85,.7);sp.closePath();
+    const g=new THREE.Group();g.add(solidEdges(new THREE.ExtrudeGeometry(sp,{depth:.25,bevelEnabled:false})));icons.push(g)}
+  icons.forEach(g=>{g.visible=false;s.add(g)});
+  const ring=edges(new THREE.TorusGeometry(.34,.01,4,60),DIM);s.add(ring);
+  // place the icon at the right of the question text
+  c.setViewOffset(W,H,-W*.36,-42,W,H);
+  scenes.push(t=>{const i=Math.floor(t/3)%icons.length,k=(t%3)/3;
+    icons.forEach((g,j)=>{g.visible=j===i;if(j===i){g.rotation.y=t*1.2;g.rotation.x=.25;const sc=k<.12?ease(k/.12):k>.88?ease((1-k)/.12):1;g.scale.setScalar(.3*sc)}});
+    ring.rotation.x=1.2;ring.rotation.z=t*.3;r.render(s,c)})}
+
+/* ---------- loop ---------- */
+const t0=performance.now();
+const draw=()=>{const t=(performance.now()-t0)/1000;scenes.forEach(f=>f(still?2.2:t));if(!still)requestAnimationFrame(draw)};
+requestAnimationFrame(draw);
+});
+}
+</script>
+</body>
+</html>
