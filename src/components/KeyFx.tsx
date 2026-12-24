@@ -111,6 +111,8 @@ export class KeyFx {
   attach = (st: Stage): Frame => {
     this.st = st;
     this.st.scene.add(st.camera);
+    // ホームの最後の光を引きついで、光が引いていくところから始める
+    if (!this.still) this.flashIn();
     if (this.layout) this.setup(this.layout);
     return (t, dt) => this.frame(t, dt);
   };
@@ -234,7 +236,7 @@ export class KeyFx {
     this.fx.push(() => {
       if (this.now - t0 < end) return true;
       const mid = st.at((L.xs[0] + L.xs[L.n - 1]) / 2, L.y, 0);
-      this.fx.push(shock(st.scene, mid, ACC, (L.n * L.kw) / 2 + 40, 560));
+      this.fx.push(shock(st.scene, mid, ACC, (L.n * L.kw) / 2 + 30, 620, 0.22), shock(st.scene, mid, 0xffffff, (L.n * L.kw) / 2, 380, 0.14));
       this.beam(0, 0xffffff, 1);
       return false;
     });
@@ -340,6 +342,28 @@ export class KeyFx {
       return true;
     });
     this.wake();
+  }
+
+  /** 画面いっぱいの光が引いていく（画面に入ったとき） */
+  private flashIn() {
+    const st = this.st;
+    if (!st) return;
+    const mat = new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false });
+    const flash = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), mat);
+    flash.position.z = -20;
+    flash.renderOrder = 10;
+    st.camera.add(flash);
+    const t0 = this.now;
+    this.fx.push(() => {
+      const k = clamp01((this.now - t0) / 420);
+      mat.opacity = 0.9 * (1 - easeOut(k));
+      if (k >= 1) {
+        st.camera.remove(flash);
+        dispose(flash);
+        return false;
+      }
+      return true;
+    });
   }
 
   /** 光の筋がキーの並びを左から右へ走る */

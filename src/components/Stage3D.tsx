@@ -175,8 +175,8 @@ export function sparks(scene: THREE.Scene, at: THREE.Vector3, color: number, n =
   };
 }
 
-/** 衝撃の輪：画面の面で広がって消える */
-export function shock(scene: THREE.Scene, at: THREE.Vector3, color: number, r = 60, ms = 520) {
+/** 衝撃の輪：画面の面で広がって消える。sy を小さくすると横長の楕円（床に置いた輪に見える） */
+export function shock(scene: THREE.Scene, at: THREE.Vector3, color: number, r = 60, ms = 520, sy = 1) {
   const geo = new THREE.RingGeometry(0.92, 1, 48);
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const m = new THREE.Mesh(geo, mat);
@@ -187,7 +187,8 @@ export function shock(scene: THREE.Scene, at: THREE.Vector3, color: number, r = 
     life += dt;
     const k = Math.min(1, life / ms);
     const e = 1 - (1 - k) ** 3;
-    m.scale.setScalar(8 + r * e);
+    const sc = 8 + r * e;
+    m.scale.set(sc, sc * sy, 1);
     mat.opacity = 1 - k;
     if (k >= 1) {
       scene.remove(m);

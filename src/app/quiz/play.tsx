@@ -107,6 +107,8 @@ export default function QuizPlay() {
     } else if (event.kind === 'right') {
       // キーが左から一回転し、答えの下を光が走る
       keyFx.right();
+      // 候補の行は上から順に消えて、正式名称と答えのための場所をあける
+      keys.forEach((k, i) => Animated.timing(k, { toValue: 0, delay: dur(120 + i * 50), duration: dur(200), easing: Easing.in(Easing.cubic), useNativeDriver: ND }).start());
       if (formal) {
         // キーの下から、略語の文字にあたる単語の頭へ光の糸が下りる
         const lines = wrapFormal(formal.en, fBox.w);

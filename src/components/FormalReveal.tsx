@@ -80,7 +80,7 @@ export function FormalReveal({ en, ja, heads, x, y, width, delay, still }: { en:
   ));
   const done = k > en.length + SCRAMBLE;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: x - 6, top: y - 4, paddingHorizontal: 6, paddingVertical: 4, backgroundColor: 'rgba(0,0,0,0.88)' }} accessibilityLabel={`正式名称 ${en}`}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y }} accessibilityLabel={`正式名称 ${en}`}>
       {rows}
       {ja && done && <Text style={{ fontSize: 12, lineHeight: 18, color: C.faint, marginTop: 2 }}>{ja}</Text>}
     </View>
