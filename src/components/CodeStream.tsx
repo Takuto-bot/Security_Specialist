@@ -1,5 +1,5 @@
 // ホームの背景：用語のコードが1文字ずつ打ち込まれ、行が埋まると上へ送られていく。古い行ほど暗くなって消える
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
 import { EASE, ND, useAnim } from './Quiz';
 import { type Line, type TokKind, lineText } from '../lib/stream';
@@ -44,8 +44,12 @@ const Done = memo(function Done({ rows }: { rows: Row[] }) {
   );
 });
 
-/** gen は行を1つずつ返す流れ。動きを減らす設定なら、打ち終わった画面を1枚だけ出す */
-export function CodeStream({ gen, running, still }: { gen: () => Line; running: boolean; still: boolean }) {
+/** gen は行を1つずつ返す流れ。動きを減らす設定なら、打ち終わった画面を1枚だけ出す。onLine は1行打ち終わるたびに呼ぶ */
+export function CodeStream({ gen, running, still, onLine }: { gen: () => Line; running: boolean; still: boolean; onLine?: (line: Line) => void }) {
+  const lineDone = useRef(onLine);
+  useEffect(() => {
+    lineDone.current = onLine;
+  });
   const [seq] = useState(() => ({ n: 0 }));
   const [done, setDone] = useState<Row[]>(() => Array.from({ length: KEEP }, () => ({ id: seq.n++, line: gen() })));
   const [cur, setCur] = useState<Line>(() => gen());
@@ -70,6 +74,7 @@ export function CodeStream({ gen, running, still }: { gen: () => Line; running: 
       }
       // 行が埋まった：上へ送って次の行へ
       const row = { id: seq.n++, line };
+      lineDone.current?.(line);
       setDone((d) => [...d.slice(-(KEEP - 1)), row]);
       line = gen();
       n = 0;
