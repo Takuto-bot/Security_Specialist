@@ -12,7 +12,7 @@ import { useQuizSession } from '../../lib/quiz';
 import { C, MONO } from '../../theme';
 
 /** 光が枝を下りきるまで（ミリ秒） */
-const GROW_MS = 300;
+const GROW_MS = 200;
 /** 答えの行から記録の点へ光が飛ぶ時間 */
 const LOG_MS = 380;
 
@@ -92,7 +92,7 @@ export default function QuizPlay() {
     keys.forEach((k, i) => {
       const at = (GROW_MS * (rowY(i) - branchTop)) / (rowY(3) - branchTop);
       fx.current?.comet([[bx, rowY(i)], [bx + 26, rowY(i)]], { dur: 90, width: 1.6, ease: linear, delay: dur(at - 30) });
-      Animated.timing(k, { toValue: 1, delay: dur(at), duration: dur(220), easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start();
+      Animated.timing(k, { toValue: 1, delay: dur(at), duration: dur(170), easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start();
     });
   };
 
@@ -101,14 +101,14 @@ export default function QuizPlay() {
     if (!ready) return;
     if (event.kind === 'question') {
       keyFx.setup(layout);
+      keyFx.boost(0.8);
       grow(0);
     } else if (event.kind === 'step') {
-      grow(0.3);
+      // 選んだ道を進んで、次の分かれ道が奥から迫ってくる
+      grow(0);
     } else if (event.kind === 'right') {
       // キーが左から一回転し、答えの下を光が走る
       keyFx.right();
-      // 候補の行は上から順に消えて、正式名称と答えのための場所をあける
-      keys.forEach((k, i) => Animated.timing(k, { toValue: 0, delay: dur(120 + i * 50), duration: dur(200), easing: Easing.in(Easing.cubic), useNativeDriver: ND }).start());
       if (formal) {
         // キーの下から、略語の文字にあたる単語の頭へ光の糸が下りる
         const lines = wrapFormal(formal.en, fBox.w);
@@ -159,9 +159,13 @@ export default function QuizPlay() {
     const ok = c === cur.answer[quiz.filled];
     // 候補の行で、その文字が描かれている所（1段下げ＋書きかけの文字の後ろ）
     const prefix = cur.answer.slice(0, quiz.filled);
-    const cx = x0 + BRANCH_X + 36 + prefix.reduce((a, ch) => a + emOf(ch) * fs, 0) + (emOf(c) * fs) / 2;
+    const cs = Math.min(Math.round(fs * 1.2), ROW_H - 8);
+    const cx = x0 + BRANCH_X + 36 + prefix.reduce((a, ch) => a + emOf(ch) * fs, 0) + emOf(c) * cs * 0.7;
     setFlying({ i, ok });
     keyFx.pulse(cx, rowY(i), ok);
+    // 選んだら、候補の行はみな手前へ過ぎ去り（大きくなって消える）、奥へ進む光の筋が速くなる
+    keys.forEach((k, j) => Animated.timing(k, { toValue: 2, delay: dur(j === i ? 70 : 0), duration: dur(200), easing: Easing.in(Easing.quad), useNativeDriver: ND }).start());
+    keyFx.boost(1);
     keyFx.shoot(cx, rowY(i), quiz.filled, ok, c, charSize(c), () => {
       setFlying(null);
       quiz.pick(i);

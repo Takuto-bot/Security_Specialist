@@ -1,8 +1,8 @@
 // 問題の画面の部品（画面案 J-3 / L-2）。囲みも面も使わず、コードの記録・コメント・入力の行と、
 // › から1段下げてぶら下がる候補の行だけで組む
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import type { LogItem } from '../lib/quiz';
 import { C, MONO } from '../theme';
 
@@ -28,9 +28,12 @@ const GUIDE = '#2C3A40';
 const GHOST = '#2C2C2E';
 const GHOST_ON = '#1D5560';
 
+/** 1文字の幅（文字の大きさに対する割合）の見積もり */
+export const emOf = (c: string) => (/[\u0000-\u007f]/.test(c) ? (/[A-Z0-9]/.test(c) ? 0.66 : 0.56) : 0.97);
+
 /** 答えの行の文字の大きさ。答えが長いほど小さくして、候補の行（1段下げ＋Enter）にも全部が収まるようにする */
 export function promptSize(answer: string[], width: number) {
-  const em = answer.reduce((a, c) => a + (/[\u0000-\u007f]/.test(c) ? (/[A-Z0-9]/.test(c) ? 0.66 : 0.56) : 0.97), 0);
+  const em = answer.reduce((a, c) => a + emOf(c), 0) + 0.25;
   return Math.max(22, Math.min(44, Math.floor((width - BRANCH_X - 36 - 24 - 22 - 12) / em)));
 }
 
@@ -149,10 +152,48 @@ export function EnterMark({ color, size = 22, width = 2.4 }: { color: string; si
   );
 }
 
+/** 押している候補の文字の色：上から白→シアン→青（まちがいは淡い赤→赤→濃い赤） */
+const GRAD_OK = ['#FFFFFF', '#2FD4F0', '#2F6BF0'];
+const GRAD_BAD = ['#FFD6D2', '#FF453A', '#A3201A'];
+
+/** 色のグラデーションで描く1文字 */
+function GradChar({ c, size, colors }: { c: string; size: number; colors: string[] }) {
+  const id = 'g' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const w = Math.ceil(emOf(c) * size) + 6;
+  const h = size + 10;
+  return (
+    <Svg width={w} height={h}>
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0.35" y2="1">
+          <Stop offset="0.05" stopColor={colors[0]} />
+          <Stop offset="0.5" stopColor={colors[1]} />
+          <Stop offset="1" stopColor={colors[2]} />
+        </LinearGradient>
+      </Defs>
+      <SvgText x={0} y={5 + size * 0.86} fontSize={size} fontWeight="900" fill={`url(#${id})`}>
+        {c}
+      </SvgText>
+    </Svg>
+  );
+}
+
+/** 候補の文字。ほかの文字より大きく、押している間はさらにぐっと大きくなって、色がグラデーションになる */
+function Cand({ c, size, on, bad, color }: { c: string; size: number; on: boolean; bad: boolean; color: string }) {
+  const pop = useAnim(1);
+  useEffect(() => {
+    Animated.spring(pop, { toValue: on ? 1.42 : 1, speed: 40, bounciness: 14, useNativeDriver: ND }).start();
+  }, [on, pop]);
+  return (
+    <Animated.View style={{ transform: [{ scale: pop }], transformOrigin: 'left center' }}>
+      {on ? <GradChar c={c} size={size} colors={bad ? GRAD_BAD : GRAD_OK} /> : <Text style={[s.typed, { fontSize: size, lineHeight: size + 10, color }]}>{c}</Text>}
+    </Animated.View>
+  );
+}
+
 /**
  * 次の1文字の候補。答えの行の › から線が下り、書きかけの行が1段下げてぶら下がる（コードの入れ子の形）。
  * 1行がまるごと押せる。押している行と、› からその行までの道がシアンに光る。
- * hit は答えが出た後の印（正解はシアン、まちがいは赤）。v は1行ずつの出入り（0〜1）
+ * hit は答えが出た後の印（正解はシアン、まちがいは赤）。v は1行ずつの出入り：0 は遠く（小さい）、1 で定位置、2 は手前へ過ぎ去る（大きく消える）
  */
 export function Branch({ typed, choices, fs, onPick, disabled, hit, vs }: { typed: string; choices: string[]; fs: number; onPick: (i: number) => void; disabled: boolean; hit?: { i: number; ok: boolean }; vs: Animated.Value[] }) {
   const [held, setHeld] = useState(-1);
@@ -177,16 +218,27 @@ export function Branch({ typed, choices, fs, onPick, disabled, hit, vs }: { type
             disabled={disabled}
             accessibilityRole="button"
             accessibilityLabel={c}
-            style={[s.row, me && { backgroundColor: hit && !hit.ok ? 'rgba(255,69,58,0.14)' : 'rgba(47,212,240,0.14)' }]}
+            style={s.row}
           >
             <View style={[s.vline, { top: 0, height: ROW_H / 2 + 1, backgroundColor: line(i <= on) }]} />
             {!last && <View style={[s.vline, { top: ROW_H / 2, height: ROW_H / 2, backgroundColor: line(i < on) }]} />}
             <View style={[s.hline, { backgroundColor: line(me) }]} />
-            <Animated.View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', opacity: v, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }] }}>
-              <Text style={[s.typed, { fontSize: fs, lineHeight: fs + 10, color: me ? GHOST_ON : GHOST }]} numberOfLines={1}>
-                {typed}
-                <Text style={{ color: me ? tint : disabled ? C.line3 : C.ink }}>{c}</Text>
-              </Text>
+            <Animated.View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                opacity: v.interpolate({ inputRange: [0, 0.4, 1, 1.5, 2], outputRange: [0, 0.7, 1, 0.5, 0] }),
+                transform: [{ translateX: v.interpolate({ inputRange: [0, 1, 2], outputRange: [40, 0, -24] }) }, { scale: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0.5, 1, 1.7] }) }],
+                transformOrigin: 'left center',
+              }}
+            >
+              {typed ? (
+                <Text style={[s.typed, { fontSize: fs, lineHeight: fs + 10, color: me ? GHOST_ON : GHOST }]} numberOfLines={1}>
+                  {typed}
+                </Text>
+              ) : null}
+              <Cand c={c} size={Math.min(Math.round(fs * 1.2), ROW_H - 8)} on={me} bad={!!hit && !hit.ok} color={disabled ? C.line3 : C.ink} />
               <View style={{ flex: 1 }} />
               <EnterMark color={me ? tint : C.line2} />
             </Animated.View>

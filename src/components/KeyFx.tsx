@@ -17,7 +17,7 @@ const FILLED = 0x3d8794;
 const TILT = -0.32;
 const DEPTH = 18;
 const MAX = 14;
-const FLY_MS = 300;
+const FLY_MS = 240;
 const FLIP_MS = 440;
 
 export type KeyLayout = { n: number; xs: number[]; y: number; kw: number; kh: number };
@@ -101,6 +101,36 @@ export class KeyFx {
     this.st?.wake();
   }
 
+  /* ---------- 奥から流れてくる光の筋（進んでいる感じ） ---------- */
+  private tunnel?: { pos: Float32Array; geo: THREE.BufferGeometry; mat: THREE.LineBasicMaterial; seeds: { x: number; y: number; z: number }[] };
+  private speed = 0;
+
+  /** 画面の端のほうに、奥から手前へ流れる筋を並べる（真ん中の文字にはかからない） */
+  private buildTunnel(st: Stage) {
+    const N = 150;
+    const seeds = Array.from({ length: N }, () => {
+      const a = Math.random() * Math.PI * 2;
+      const r = 0.62 + Math.random() * 0.9;
+      return { x: st.w / 2 + Math.cos(a) * r * st.w * 0.75, y: -st.h / 2 + Math.sin(a) * r * st.h * 0.6, z: -3200 + Math.random() * (3200 + st.dist * 0.6) };
+    });
+    const pos = new Float32Array(N * 6);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.LineBasicMaterial({ color: 0x2fd4f0, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
+    const lines = new THREE.LineSegments(geo, mat);
+    lines.frustumCulled = false;
+    lines.renderOrder = -1;
+    st.scene.add(lines);
+    this.tunnel = { pos, geo, mat, seeds };
+  }
+
+  /** ぐっと前へ進む（候補を選んだとき・新しい問題のとき）。強さは 0〜1 */
+  boost(power = 1) {
+    if (this.still) return;
+    this.speed = Math.max(this.speed, power);
+    this.wake();
+  }
+
   /** 動きを減らす設定と、脈打つ枠の番号（-1 でなし） */
   configure(still: boolean, cursor: number) {
     this.still = still;
@@ -111,6 +141,7 @@ export class KeyFx {
   attach = (st: Stage): Frame => {
     this.st = st;
     this.st.scene.add(st.camera);
+    this.buildTunnel(st);
     if (this.layout) this.setup(this.layout);
     return (t, dt) => this.frame(t, dt);
   };
@@ -531,6 +562,20 @@ export class KeyFx {
       this.set(i, sp.x + (glitching ? (Math.random() - 0.5) * 6 : 0), sp.y, sp.s, sy, o);
     });
 
+    // 光の筋：ふだんはゆっくり、選んだ直後は速く長く流れて、すぐ落ち着く
+    const tn = this.tunnel;
+    if (tn && !this.still) {
+      this.speed *= Math.exp(-dt / 260);
+      const sp = 0.25 + this.speed * 9;
+      const len = 40 + this.speed * 700;
+      tn.seeds.forEach((p, i) => {
+        p.z += sp * dt;
+        if (p.z > st.dist * 0.6) p.z -= 3200 + st.dist * 0.6;
+        tn.pos.set([p.x, p.y, p.z, p.x, p.y, p.z - len], i * 6);
+      });
+      tn.geo.attributes.position.needsUpdate = true;
+      tn.mat.opacity = 0.16 + this.speed * 0.5;
+    }
     for (let i = this.fx.length - 1; i >= 0; i--) if (!this.fx[i](dt)) this.fx.splice(i, 1);
     if (this.still) return this.fx.length > 0;
     return true;
