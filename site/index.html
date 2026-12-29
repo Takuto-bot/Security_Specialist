@@ -88,6 +88,9 @@ body:not(.home) #home{opacity:0;pointer-events:none}
 @keyframes hp{50%{opacity:.35}}
 .burst{position:fixed;z-index:4;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid var(--acc);pointer-events:none;animation:bu .6s cubic-bezier(.2,.7,.2,1) forwards}
 @keyframes bu{to{transform:scale(22);opacity:0;border-width:.5px}}
+/* 画面の高さは --H（JS で測る）。ホーム画面から開いたとき iPhone が短い高さを返して下が描かれないのを避ける */
+html,body{height:var(--H,100%)}
+#gl,#app,#home,#warp{top:0;bottom:auto;height:var(--H,100%)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -334,9 +337,17 @@ const S3 = {
   },
 };
 
+// ホーム画面から開いたとき（navigator.standalone）は、iPhone が返す高さがステータスバーの分だけ短いので、画面そのものの高さを使う
+function screenH() {
+  if (!navigator.standalone) return innerHeight;
+  const a = screen.width, b = screen.height;
+  return Math.max(innerHeight, innerWidth > innerHeight ? Math.min(a, b) : Math.max(a, b));
+}
 function layout() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const H = screenH();
+  document.documentElement.style.setProperty('--H', H + 'px');
+  renderer.setSize(innerWidth, H, false);
+  camera.aspect = innerWidth / H; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   if (root) scene.remove(root);
   root = new THREE.Group(); scene.add(root);
   rig = {};
