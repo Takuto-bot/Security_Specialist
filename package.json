@@ -30,7 +30,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "export:web": "expo export --platform web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "build:site": "node scripts/build-web.js"
   },
   "private": true
 }

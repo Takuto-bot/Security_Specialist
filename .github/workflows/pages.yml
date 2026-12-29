@@ -1,4 +1,4 @@
-# Web版を GitHub Pages に公開する。公開するブランチに push したときと、手で動かしたときに走る
+# Webページ（site/ のクイズ）を GitHub Pages に公開する。公開するブランチに push したときと、手で動かしたときに走る
 name: Deploy web to GitHub Pages
 
 on:
@@ -25,16 +25,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - id: pages
-        uses: actions/configure-pages@v5
-      - name: Export web
-        run: npx expo export --platform web
-        env:
-          CI: 1
-          # Pages のサブパス（例：/security_specialist）。リポジトリ名の大文字・小文字も Pages の設定どおりになる
-          EXPO_BASE_URL: ${{ steps.pages.outputs.base_path }}
-      # 1ページのアプリなので、直接開いた URL（/infra/link など）も index.html で受ける
-      - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+      - uses: actions/configure-pages@v5
+      # site/ のページに、用語データから作った問題（questions.js）を足して dist/ に置く
+      - run: node scripts/build-web.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
