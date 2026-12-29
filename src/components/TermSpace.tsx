@@ -13,15 +13,15 @@ const TEXT_H = 26;
 /** 漂う語の数の上限。超えたら古いものから消える */
 const MAX_TERMS = 44;
 const FLY_MS = 1500;
-const WARP_MS = 680;
+const WARP_MS = 900;
 
 export type TermSpaceHandle = {
   /** 打ち終わった語を、画面の (x, y) から奥へ飛ばす */
   launch: (word: string, x: number, y: number) => void;
   /** 押した所に光の輪と火花 */
   burst: (x: number, y: number) => void;
-  /** 奥へ突っ込む。終わったら onEnd */
-  warp: (onEnd: () => void) => void;
+  /** 押した所 (x, y) にいちばん近い語の箱へ、カメラが飛びこむ。終わったら onEnd */
+  warp: (onEnd: () => void, x?: number, y?: number) => void;
   /** 突っ込んだ所から戻ってくる */
   back: () => void;
   /** 見えていない間は止める */
@@ -87,7 +87,7 @@ export const TermSpace = forwardRef<TermSpaceHandle, { seed: string[]; hot: stri
   useImperativeHandle(ref, () => ({
     launch: (...a) => api.current?.launch(...a),
     burst: (...a) => api.current?.burst(...a),
-    warp: (onEnd) => (api.current ? api.current.warp(onEnd) : onEnd()),
+    warp: (onEnd, x, y) => (api.current ? api.current.warp(onEnd, x, y) : onEnd()),
     back: () => api.current?.back(),
     setActive: (on) => api.current?.setActive(on),
   }));
@@ -180,15 +180,11 @@ export const TermSpace = forwardRef<TermSpaceHandle, { seed: string[]; hot: stri
     streaks.frustumCulled = false;
     scene.add(streaks);
 
-    /* 最後に画面を白っぽく光らせる板（カメラの前に貼る） */
-    const flashMat = new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
-    const flash = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), flashMat);
-    flash.position.z = -20;
-    flash.renderOrder = 10;
-    camera.add(flash);
 
     const fx: ((dt: number) => boolean)[] = [];
-    let warp: { t0: number; dir: 1 | -1; onEnd?: () => void; done?: boolean } | null = null;
+    /** 飛びこみ：target は飛びこむ語、to はその箱の真ん中（世界の座標）、rx・ry は揺れを止めた角度 */
+    let warp: { t0: number; dir: 1 | -1; onEnd?: () => void; done?: boolean; target?: Term; to: THREE.Vector3; rx: number; ry: number } | null = null;
+    let lastTo = new THREE.Vector3();
     let active = true;
     const home = camera.position.clone();
     const v = new THREE.Vector3();
@@ -216,17 +212,33 @@ export const TermSpace = forwardRef<TermSpaceHandle, { seed: string[]; hot: stri
       burst: (x, y) => {
         if (still) return;
         const p = st.at(x, y, 0);
-        fx.push(shock(scene, p, ACC, 90, 520), shock(scene, p, 0xffffff, 40, 300), sparks(scene, p, ACC, 34, 340, 3));
+        fx.push(shock(scene, p, ACC, 90, 520), shock(scene, p, 0x9fe6f2, 40, 300), sparks(scene, p, ACC, 34, 340, 3));
         st.wake();
       },
-      warp: (onEnd) => {
+      warp: (onEnd, x = w / 2, y = h / 2) => {
         if (still) return onEnd();
-        warp = { t0: now, dir: 1, onEnd };
+        // 押した所にいちばん近く見える語（手前すぎず、奥すぎないもの）
+        root.updateMatrixWorld();
+        let best: Term | undefined;
+        let bestD = Infinity;
+        for (const q of terms) {
+          if (q.dying != null || q.from) continue;
+          const wp = q.g.getWorldPosition(new THREE.Vector3());
+          const sp = st.project(wp);
+          if (sp.x < 0 || sp.x > w || sp.y < 0 || sp.y > h) continue;
+          const d = Math.hypot(sp.x - x, sp.y - y) + Math.abs(wp.z + 1400) * 0.05;
+          if (d < bestD) {
+            bestD = d;
+            best = q;
+          }
+        }
+        const to = best ? best.g.getWorldPosition(new THREE.Vector3()) : st.at(x, y, -1400);
+        warp = { t0: now, dir: 1, onEnd, target: best, to, rx: root.rotation.x, ry: root.rotation.y };
         st.wake();
       },
       back: () => {
         if (still || !warp) return;
-        warp = { t0: now, dir: -1 };
+        warp = { t0: now, dir: -1, to: lastTo, rx: warp.rx, ry: warp.ry };
         st.wake();
       },
       setActive: (on) => {
@@ -239,8 +251,9 @@ export const TermSpace = forwardRef<TermSpaceHandle, { seed: string[]; hot: stri
     return (t, dt) => {
       now = t;
       const T = still ? 2000 : t;
-      root.rotation.y = Math.sin(T * 0.00011) * 0.16;
-      root.rotation.x = Math.cos(T * 0.00008) * 0.07;
+      // 飛びこむ間は、全体の揺れを止める
+      root.rotation.y = warp ? warp.ry : Math.sin(T * 0.00011) * 0.16;
+      root.rotation.x = warp ? warp.rx : Math.cos(T * 0.00008) * 0.07;
 
       // 語：漂う・飛ぶ・消える
       for (let i = terms.length - 1; i >= 0; i--) {
@@ -284,6 +297,16 @@ export const TermSpace = forwardRef<TermSpaceHandle, { seed: string[]; hot: stri
         const fresh = q.born > 0 ? Math.max(0, 1 - (t - q.born) / 2400) : 0;
         q.text.opacity = a * (0.5 + fresh * 0.5);
         q.box.opacity = a * (0.26 + fresh * 0.6);
+        // 飛びこむ語は明るく、ほかの語は消えていく
+        if (warp?.target === q) {
+          q.text.opacity = 1;
+          q.box.opacity = 1;
+        } else if (warp) {
+          const k = clamp01((t - warp.t0) / WARP_MS);
+          const f = warp.dir === 1 ? k : 1 - k;
+          q.text.opacity *= 1 - f * 0.9;
+          q.box.opacity *= 1 - f * 0.9;
+        }
       }
 
       // つながりの線
@@ -313,21 +336,26 @@ export const TermSpace = forwardRef<TermSpaceHandle, { seed: string[]; hot: stri
       pGeo.attributes.position.needsUpdate = true;
 
       // 突っ込む・戻る
+      // 押した所の語の箱へ、カメラが加速しながら飛びこむ。箱の前の面をくぐると、箱の線が画面の外へ抜けて暗くなる
       let wk = 0;
       if (warp) {
         const k = clamp01((t - warp.t0) / WARP_MS);
-        wk = warp.dir === 1 ? k * k * k : 1 - easeOut(k);
+        wk = warp.dir === 1 ? easeInOut(k) : 1 - easeOut(k);
+        if (warp.target) warp.to.copy(warp.target.g.getWorldPosition(v));
+        lastTo = warp.to.clone();
         if (warp.dir === 1 && k >= 1 && !warp.done) {
           warp.done = true;
           warp.onEnd?.();
         }
         if (warp.dir === -1 && k >= 1) warp = null;
       }
-      camera.position.set(home.x, home.y, home.z - wk * 2600);
-      camera.fov = 30 + wk * 55;
+      const goal = warp ? warp.to : lastTo;
+      camera.position.set(home.x + (goal.x - home.x) * wk, home.y + (goal.y - home.y) * wk, home.z + (goal.z - home.z) * wk);
+      camera.fov = 30 + wk * 30;
       camera.updateProjectionMatrix();
-      flashMat.opacity = wk > 0.7 ? (wk - 0.7) / 0.3 : 0;
-      sMat.opacity = Math.min(1, wk * 2.2);
+      eMat.opacity = 0.4 * (1 - wk);
+      pMat.opacity = 1 - wk;
+      sMat.opacity = Math.min(0.45, wk * 0.8);
 
       // ちりは奥から手前へ。突っ込む間は速く流れる
       const speed = (0.02 + wk * 6) * dt;

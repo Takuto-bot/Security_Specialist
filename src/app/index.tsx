@@ -43,6 +43,8 @@ export default function Home() {
   const space = useRef<TermSpaceHandle>(null);
   const lastLaunch = useRef(0);
   const hint = useAnim(1);
+  /** コード・ロゴ・一言の濃さ。飛びこむときに消し、戻ってきたら出す */
+  const ui = useAnim(1);
   const words = useMemo(() => spaceWords(), []);
   const codeBottom = inset.bottom + 44;
 
@@ -51,9 +53,10 @@ export default function Home() {
       going.current = false;
       space.current?.setActive(true);
       space.current?.back();
+      Animated.timing(ui, { toValue: 1, duration: still ? 0 : 500, delay: still ? 0 : 200, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start();
       loadWrong().then((w) => setGen((g) => g ?? { fn: makeStream(w), hot: w.map((id) => clean(ELEMENTS[id]?.label ?? '')).filter(wordOk) }));
       return () => space.current?.setActive(false);
-    }, []),
+    }, [ui, still]),
   );
 
   // 下の一言は、ゆっくり明るくなったり暗くなったりする
@@ -93,15 +96,18 @@ export default function Home() {
     going.current = true;
     const { pageX, pageY } = e.nativeEvent;
     space.current?.burst(pageX, pageY);
-    space.current?.warp(() => router.push('/quiz/play'));
+    // コードとロゴは先に消え、押した所の語の箱へカメラが飛びこむ
+    Animated.timing(ui, { toValue: 0, duration: still ? 0 : 360, delay: still ? 0 : 80, easing: Easing.in(Easing.quad), useNativeDriver: ND }).start();
+    space.current?.warp(() => router.push('/quiz/play'), pageX, pageY);
   };
 
   return (
     <Pressable onPress={start} accessibilityRole="button" accessibilityLabel="問題をはじめる" style={{ flex: 1, backgroundColor: C.bg }}>
       {gen && <TermSpace ref={space} seed={words} hot={gen.hot} still={still} />}
 
-      {/* 背景：コードは問題へ移っても止めない（戻ってきたとき、打ちかけの続きから） */}
-      <View style={[StyleSheet.absoluteFill, { paddingTop: inset.top, paddingBottom: codeBottom }]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: ui }]}>
+        {/* 背景：コードは問題へ移っても止めない（戻ってきたとき、打ちかけの続きから） */}
+        <View style={[StyleSheet.absoluteFill, { paddingTop: inset.top, paddingBottom: codeBottom }]}>
         {gen && (
           <CodeStream
             gen={gen.fn}
@@ -122,6 +128,7 @@ export default function Home() {
         <Text style={{ color: C.acc }}>{'// '}</Text>
         画面をタップしてはじめる
       </Animated.Text>
+      </Animated.View>
     </Pressable>
   );
 }
