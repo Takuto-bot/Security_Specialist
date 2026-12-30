@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="情報処理安全確保支援士の用語を、説明から答えるクイズ。" />
+    <meta name="theme-color" content="#000000" />
+    <!-- ホーム画面に追加して開いたとき：アプリとして全画面で開き、ステータスバーの下まで描く（ステータスバーは透明で、文字は白） -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="SEC" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: var(--H, 100%);
+        margin: 0;
+        background: #000;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        overflow: hidden;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      #root {
+        display: flex;
+        height: var(--H, 100%);
+        flex: 1;
+      }
+    </style>
+    <script>
+      // ホーム画面から開いたとき（navigator.standalone）は、iPhone が返す高さがステータスバーの分だけ短く、
+      // 下の端が黒い帯になる。そのときは画面そのものの高さを使う。ブラウザで開いたときは今までどおり
+      (function () {
+        function setH() {
+          var h = innerHeight;
+          if (navigator.standalone) {
+            var a = screen.width, b = screen.height;
+            h = Math.max(innerHeight, innerWidth > innerHeight ? Math.min(a, b) : Math.max(a, b));
+          }
+          document.documentElement.style.setProperty('--H', h + 'px');
+        }
+        setH();
+        addEventListener('resize', setH);
+      })();
+    </script>
+  </head>
+
+  <body>
+    <noscript>JavaScript を有効にしてください。</noscript>
+    <div id="root"></div>
+  </body>
+</html>
