@@ -3,6 +3,7 @@
 // 関係マップに出てこないセキュリティの用語（data/terms）から取る。
 import { ELEMENTS, ELEMENT_LAYER } from '../../data/infra';
 import { layerById } from '../../data/layers';
+import { SYLLABUS } from '../../data/syllabus';
 import { TERMS } from '../../data/terms';
 import type { Question } from './types';
 import { shuffle } from './util';
@@ -51,6 +52,7 @@ function build(): Question[] {
     }
   }
   for (const t of TERMS) out.push(ask(`term:${t.id}`, t.answer, t.say, t.field));
+  for (const t of SYLLABUS) out.push(ask(`syl:${t.id}`, t.answer, t.say, t.field));
   return out.filter((q) => !GENERIC.has(q.answer.join('')));
 }
 
@@ -60,10 +62,17 @@ function build(): Question[] {
  */
 const MAX_LEN = 11;
 
+/** Webページ（site/）の答えの長さの上限。ページの答えの行は文字を小さくして16文字まで入る */
+export const WEB_MAX_LEN = 16;
+
+const ALL = build();
 /** 出せる問題のすべて。同じ単語に説明が2つあれば、問題も2つ */
-export const BANK: Question[] = build().filter((q) => q.answer.length <= MAX_LEN);
+export const BANK: Question[] = ALL.filter((q) => q.answer.length <= MAX_LEN);
 /** 答えになる単語のすべて（候補のまぎらわしい文字を探すのに使う） */
 export const ANSWERS: string[] = [...new Set(BANK.map((q) => q.answer.join('')))];
+/** Webページで出す問題（答えは WEB_MAX_LEN 文字まで）と、その答えのすべて */
+export const WEB_BANK: Question[] = ALL.filter((q) => q.answer.length <= WEB_MAX_LEN);
+export const WEB_ANSWERS: string[] = [...new Set(WEB_BANK.map((q) => q.answer.join('')))];
 
 /** 前回まちがえた問題を先に、残りはばらばらに選ぶ。1回の10問に同じ単語は2度出さない */
 export function pickQuestions(wrong: string[]): Question[] {
