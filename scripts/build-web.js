@@ -1,5 +1,5 @@
 // 公開するWebページ（GitHub Pages）を dist/ に作る。
-// site/ のページをそのまま写し、問題（src/lib/quiz の BANK）を dist/questions.js に書き出す。
+// site/ のページをそのまま写し、問題（src/lib/quiz の WEB_BANK）を dist/questions.js に書き出す。
 // 使い方：node scripts/build-web.js（できた dist/index.html はブラウザで直接開ける）
 const fs = require('fs');
 const path = require('path');
@@ -37,15 +37,15 @@ for (const ext of ['.ts', '.tsx']) {
   };
 }
 
-const { BANK, ANSWERS } = require(path.join(ROOT, 'src/lib/quiz/bank.ts'));
+const { WEB_BANK, WEB_ANSWERS } = require(path.join(ROOT, 'src/lib/quiz/bank.ts'));
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'site'), OUT, { recursive: true });
 for (const f of ['favicon.png', 'icon.png']) fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(OUT, f));
 
 const quiz = {
-  questions: BANK.map((q) => ({ id: q.id, a: q.answer.join(''), t: q.text, f: q.field })),
-  answers: ANSWERS,
+  questions: WEB_BANK.map((q) => ({ id: q.id, a: q.answer.join(''), t: q.text, f: q.field })),
+  answers: WEB_ANSWERS,
 };
 fs.writeFileSync(path.join(OUT, 'questions.js'), `// scripts/build-web.js が作ったファイル。手で書き換えない\nwindow.QUIZ = ${JSON.stringify(quiz)};\n`);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
